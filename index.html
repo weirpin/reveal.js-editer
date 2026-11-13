@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 时代，我们都在奔跑</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.1/dist/reveal.css">
+<style>
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:#111;}
+
+.reveal{
+  font-family:"Microsoft YaHei","微软雅黑","PingFang SC","Hiragino Sans GB",sans-serif;
+  color:#0a0a0a;
+  font-size:20px;
+  font-weight:400;
+}
+.reveal .slides{text-align:left;}
+.reveal .slides section{
+  background:#ffffff;
+  height:720px;
+  padding:56px 72px;
+  flex-direction:column;
+  text-align:left;
+}
+.reveal .slides section.present{display:flex !important;}
+
+/* ---------- 通用页头 ---------- */
+.hd{
+  display:flex;justify-content:space-between;align-items:flex-end;
+  border-bottom:2px solid #0a0a0a;
+  padding-bottom:12px;margin-bottom:30px;flex:0 0 auto;
+}
+.hd .kicker{font-size:12px;letter-spacing:.3em;font-weight:700;color:#0a0a0a;}
+.hd .num{font-size:12px;letter-spacing:.2em;font-weight:700;color:#b0b0b0;}
+
+h2.t{
+  font-size:38px;font-weight:800;line-height:1.3;
+  letter-spacing:-.01em;margin:0 0 10px;flex:0 0 auto;
+}
+p.deck{
+  font-size:16px;color:#8a8a8a;line-height:1.6;
+  margin:0 0 28px;flex:0 0 auto;
+}
+.body{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;min-height:0;}
+
+/* ---------- 封面 ---------- */
+.cover{display:grid;grid-template-columns:1.5fr 1fr;height:100%;}
+.cover-left{display:flex;flex-direction:column;justify-content:center;padding-right:60px;}
+.cover-right{
+  border-left:1px solid #e2e2e2;padding-left:54px;
+  display:flex;flex-direction:column;justify-content:center;gap:38px;
+}
+.cover-kicker{font-size:12px;letter-spacing:.34em;font-weight:700;color:#9a9a9a;margin-bottom:34px;}
+.cover-title{font-size:64px;font-weight:800;line-height:1.2;letter-spacing:-.02em;margin:0 0 32px;}
+.cover-rule{width:64px;height:3px;background:#0a0a0a;margin-bottom:26px;}
+.cover-desc{font-size:18px;line-height:2;color:#4a4a4a;margin:0;}
+.stat-num{font-size:32px;font-weight:800;line-height:1;letter-spacing:-.01em;}
+.stat-lab{font-size:14px;color:#8a8a8a;margin-top:10px;line-height:1.5;}
+
+/* ---------- 折线图 ---------- */
+.chart-wrap{width:100%;}
+.legend{display:flex;gap:44px;margin-top:16px;font-size:15px;color:#5a5a5a;}
+.legend i{display:inline-block;width:28px;height:3px;vertical-align:middle;margin-right:10px;}
+.lg-solid{background:#0a0a0a;}
+.lg-dash{background:repeating-linear-gradient(90deg,#9a9a9a 0 8px,transparent 8px 15px);}
+.note{
+  margin-top:26px;padding-top:18px;border-top:1px solid #ececec;
+  font-size:17px;color:#4a4a4a;letter-spacing:.02em;
+}
+.note b{font-weight:800;}
+
+/* ---------- 循环流程 ---------- */
+.cycle{display:flex;align-items:stretch;}
+.step{
+  flex:1;border:1px solid #0a0a0a;padding:24px 22px;
+  display:flex;flex-direction:column;gap:12px;min-height:180px;
+}
+.arr{width:50px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#c4c4c4;}
+.sn{font-size:12px;letter-spacing:.2em;color:#9a9a9a;font-weight:700;}
+.st{font-size:22px;font-weight:800;line-height:1.3;}
+.sd{font-size:14px;color:#7a7a7a;line-height:1.65;margin-top:auto;}
+.loop{display:flex;align-items:center;gap:16px;margin-top:30px;}
+.loop-txt{font-size:14px;color:#8a8a8a;letter-spacing:.12em;white-space:nowrap;font-weight:700;}
+.loop-line{
+  flex:1;height:1px;
+  background:repeating-linear-gradient(90deg,#cfcfcf 0 8px,transparent 8px 16px);
+}
+
+/* ---------- 2x2 成本网格 ---------- */
+.grid2x2{
+  display:grid;grid-template-columns:1fr 1fr;
+  border-top:1px solid #e2e2e2;border-left:1px solid #e2e2e2;
+}
+.grid2x2 .cell{
+  border-right:1px solid #e2e2e2;border-bottom:1px solid #e2e2e2;
+  padding:30px 34px;
+}
+.cell-k{font-size:12px;letter-spacing:.24em;color:#9a9a9a;font-weight:700;margin-bottom:14px;}
+.cell-v{font-size:30px;font-weight:800;line-height:1.2;margin-bottom:12px;}
+.cell-p{font-size:15px;color:#6a6a6a;line-height:1.7;margin:0;}
+
+/* ---------- 对比栏 ---------- */
+.compare{display:grid;grid-template-columns:1fr 1px 1fr;align-items:stretch;}
+.cmp{padding:0 46px;}
+.cmp:first-child{padding-left:0;}
+.cmp:last-child{padding-right:0;}
+.cmp-divider{background:#e2e2e2;}
+.cmp-head{font-size:14px;letter-spacing:.24em;color:#9a9a9a;font-weight:700;}
+.cmp-big{font-size:62px;font-weight:800;line-height:1;margin:16px 0 8px;letter-spacing:-.02em;}
+.cmp-lab{font-size:15px;color:#6a6a6a;margin-bottom:26px;}
+.cmp-bar{height:10px;background:#eeeeee;width:100%;}
+.cmp-bar i{display:block;height:100%;}
+.cmp-bar-lab{font-size:14px;color:#8a8a8a;margin-top:12px;}
+
+/* ---------- 能力分层 ---------- */
+.layers{display:flex;flex-direction:column;gap:14px;width:100%;}
+.layer{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 30px;border-radius:0;
+}
+.l1{height:66px;background:#f1f1f1;color:#6a6a6a;}
+.l2{height:104px;background:#c9c9c9;color:#1a1a1a;}
+.l3{height:152px;background:#0a0a0a;color:#ffffff;}
+.l-title{font-size:22px;font-weight:800;letter-spacing:.02em;}
+.l-note{font-size:14px;letter-spacing:.08em;opacity:.85;}
+
+/* ---------- 矩阵 ---------- */
+.matrix-wrap{position:relative;padding-left:46px;padding-bottom:34px;}
+.axis-y{
+  position:absolute;left:0;top:50%;transform:translateY(-50%);
+  writing-mode:vertical-rl;font-size:13px;letter-spacing:.22em;
+  color:#9a9a9a;font-weight:700;
+}
+.axis-x{
+  position:absolute;left:46px;bottom:0;
+  font-size:13px;letter-spacing:.22em;color:#9a9a9a;font-weight:700;
+}
+.matrix{
+  display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
+  height:392px;border:1px solid #0a0a0a;
+}
+.mq{
+  border-right:1px solid #ececec;border-bottom:1px solid #ececec;
+  padding:26px 30px;display:flex;flex-direction:column;justify-content:center;
+}
+.mq:nth-child(2n){border-right:none;}
+.mq:nth-child(n+3){border-bottom:none;}
+.mq h4{font-size:26px;font-weight:800;margin:0 0 10px;letter-spacing:-.01em;}
+.mq p{font-size:13px;color:#9a9a9a;margin:0;letter-spacing:.1em;}
+.mq.hl{background:#0a0a0a;color:#ffffff;}
+.mq.hl p{color:#a5a5a5;}
+
+/* ---------- 堆叠条 ---------- */
+.stack{display:flex;width:100%;height:104px;}
+.seg{
+  display:flex;align-items:center;justify-content:center;
+  font-size:26px;font-weight:800;letter-spacing:.02em;
+}
+.s1{background:#0a0a0a;color:#ffffff;}
+.s2{background:#9a9a9a;color:#ffffff;}
+.s3{background:#e6e6e6;color:#0a0a0a;}
+.stack-legend{
+  display:grid;grid-template-columns:1fr 1fr 1fr;
+  gap:24px;margin-top:34px;
+}
+.stack-legend > div{font-size:15px;color:#4a4a4a;line-height:1.6;}
+.sw{display:block;width:34px;height:4px;margin-bottom:12px;}
+.sw1{background:#0a0a0a;}
+.sw2{background:#9a9a9a;}
+.sw3{background:#e6e6e6;}
+.sl-t{font-weight:800;font-size:17px;display:block;margin-bottom:6px;}
+.sl-d{color:#8a8a8a;font-size:14px;}
+
+/* ---------- 三动作 ---------- */
+.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;
+  border-top:1px solid #e2e2e2;}
+.act{padding:34px 34px 0 0;}
+.act + .act{padding-left:34px;border-left:1px solid #e2e2e2;}
+.act-n{font-size:12px;letter-spacing:.24em;color:#9a9a9a;font-weight:700;margin-bottom:20px;}
+.act-t{font-size:26px;font-weight:800;margin-bottom:16px;line-height:1.3;}
+.act-d{font-size:15px;color:#6a6a6a;line-height:1.8;}
+
+/* ---------- 结尾 ---------- */
+.end{flex:1;display:flex;flex-direction:column;justify-content:center;}
+.end-rule{width:100%;height:1px;background:#0a0a0a;margin-bottom:44px;}
+.end-title{font-size:66px;font-weight:800;line-height:1.2;letter-spacing:-.02em;margin:0 0 34px;}
+.end-sub{font-size:20px;color:#6a6a6a;line-height:1.9;margin:0;}
+.end-foot{
+  margin-top:auto;display:flex;justify-content:space-between;
+  font-size:13px;letter-spacing:.2em;color:#b0b0b0;font-weight:700;
+}
+
+/* ---------- reveal 微调 ---------- */
+.reveal .controls{color:#0a0a0a;}
+.reveal .progress{background:rgba(0,0,0,.08);height:3px;color:#0a0a0a;}
+</style>
+</head>
+<body>
+
+<div class="reveal">
+<div class="slides">
+
+  <!-- 01 封面 -->
+  <section>
+    <div class="cover">
+      <div class="cover-left">
+        <div class="cover-kicker">AI ERA · 观察笔记</div>
+        <h1 class="cover-title">AI 时代<br>我们都在奔跑</h1>
+        <div class="cover-rule"></div>
+        <p class="cover-desc">
+          工具更新太快<br>
+          怕的不是学不会<br>
+          是停下来那一刻的掉队感
+        </p>
+      </div>
+      <div class="cover-right">
+        <div>
+          <div class="stat-num">每天</div>
+          <div class="stat-lab">都有新工具出现在时间线上</div>
+        </div>
+        <div>
+          <div class="stat-num">每周</div>
+          <div class="stat-lab">都有新模型刷新榜单</div>
+        </div>
+        <div>
+          <div class="stat-num">每月</div>
+          <div class="stat-lab">都有新玩法成为话题</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 速度 -->
+  <section>
+    <div class="hd">
+      <span class="kicker">THE SPEED</span>
+      <span class="num">02 / 10</span>
+    </div>
+    <h2 class="t">更新的速度，快过学习的速度</h2>
+    <p class="deck">一条线在加速上升，一条线几乎走平</p>
+
+    <div class="body">
+      <div class="chart-wrap">
+        <svg viewBox="0 0 1120 300" width="100%" style="display:block">
+          <defs>
+            <linearGradient id="gapFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e6e6e6"/>
+              <stop offset="100%" stop-color="#f8f8f8"/>
+            </linearGradient>
+          </defs>
+          <line x1="0" y1="280" x2="1120" y2="280" stroke="#e2e2e2" stroke-width="1"/>
+          <line x1="0" y1="200" x2="1120" y2="200" stroke="#f1f1f1" stroke-width="1"/>
+          <line x1="0" y1="120" x2="1120" y2="120" stroke="#f1f1f1" stroke-width="1"/>
+          <line x1="0" y1="40"  x2="1120" y2="40"  stroke="#f1f1f1" stroke-width="1"/>
+
+          <path d="M60,250 C320,238 620,150 1060,26 L1060,190 C720,210 400,232 60,240 Z"
+                fill="url(#gapFill)"/>
+
+          <path d="M60,250 C320,238 620,150 1060,26"
+                fill="none" stroke="#0a0a0a" stroke-width="4" stroke-linecap="round"/>
+          <path d="M60,240 C400,232 720,210 1060,190"
+                fill="none" stroke="#9a9a9a" stroke-width="4"
+                stroke-dasharray="10 8" stroke-linecap="round"/>
+
+          <circle cx="1060" cy="26" r="7" fill="#0a0a0a"/>
+          <circle cx="1060" cy="190" r="7" fill="#9a9a9a"/>
+        </svg>
+      </div>
+
+      <div class="legend">
+        <span><i class="lg-solid"></i>工具更新频率</span>
+        <span><i class="lg-dash"></i>个人掌握速度</span>
+      </div>
+
+      <div class="note">
+        两条线之间的<b>灰色区域</b>，就是掉队感的来源
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 循环 -->
+  <section>
+    <div class="hd">
+      <span class="kicker">THE LOOP</span>
+      <span class="num">03 / 10</span>
+    </div>
+    <h2 class="t">于是陷入一个循环</h2>
+    <p class="deck">每一轮都从零开始，每一轮都没有沉淀</p>
+
+    <div class="body">
+      <div class="cycle">
+        <div class="step">
+          <span class="sn">01</span>
+          <span class="st">发现新工具</span>
+          <span class="sd">刷到、被推荐、同事在用</span>
+        </div>
+        <div class="arr">→</div>
+        <div class="step">
+          <span class="sn">02</span>
+          <span class="st">立刻上手</span>
+          <span class="sd">注册、试用、看教程</span>
+        </div>
+        <div class="arr">→</div>
+        <div class="step">
+          <span class="sn">03</span>
+          <span class="st">还没熟练</span>
+          <span class="sd">只用到最浅的那几个功能</span>
+        </div>
+        <div class="arr">→</div>
+        <div class="step">
+          <span class="sn">04</span>
+          <span class="st">又出新工具</span>
+          <span class="sd">上一轮的投入被直接清空</span>
+        </div>
+      </div>
+
+      <div class="loop">
+        <span class="loop-txt">↺ 循环重启</span>
+        <span class="loop-line"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 代价 -->
+  <section>
+    <div class="hd">
+      <span class="kicker">THE COST</span>
+      <span class="num">04 / 10</span>
+    </div>
+    <h2 class="t">追赶的代价，藏在四个地方</h2>
+    <p class="deck">看起来只是多花了点时间，实际上动的是底层</p>
+
+    <div class="body">
+      <div class="grid2x2">
+        <div class="cell">
+          <div class="cell-k">TIME</div>
+          <div class="cell-v">时间被切碎</div>
+          <p class="cell-p">学习时长在涨，真正拿来做事的时长没变</p>
+        </div>
+        <div class="cell">
+          <div class="cell-k">FOCUS</div>
+          <div class="cell-v">专注被稀释</div>
+          <p class="cell-p">刚熟悉一个界面，注意力就被下一个吸引走</p>
+        </div>
+        <div class="cell">
+          <div class="cell-k">JUDGEMENT</div>
+          <div class="cell-v">判断变成追新</div>
+          <p class="cell-p">用“新不新”代替了“有没有用”</p>
+        </div>
+        <div class="cell">
+          <div class="cell-k">ACCUMULATION</div>
+          <div class="cell-v">沉淀留不下来</div>
+          <p class="cell-p">学了很多操作，攒不下可复用的方法</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 分散 vs 体系 -->
+  <section>
+    <div class="hd">
+      <span class="kicker">SCATTER VS SYSTEM</span>
+      <span class="num">05 / 10</span>
+    </div>
+    <h2 class="t">问题不在学得慢，而在学得太散</h2>
+    <p class="deck">同样的时间，两种投法，两种结果</p>
+
+    <div class="body">
+      <div class="compare">
+        <div class="cmp">
+          <div class="cmp-head">追工具</div>
+          <div class="cmp-big">100+</div>
+          <div class="cmp-lab">收藏夹里的工具数量</div>
+          <div class="cmp-bar"><i style="width:10%;background:#c9c9c9;"></i></div>
+          <div class="cmp-bar-lab">真正用起来的比例 10%</div>
+        </div>
+
+        <div class="cmp-divider"></div>
+
+        <div class="cmp">
+          <div class="cmp-head">建体系</div>
+          <div class="cmp-big">8</div>
+          <div class="cmp-lab">反复使用的核心能力</div>
+          <div class="cmp-bar"><i style="width:80%;background:#0a0a0a;"></i></div>
+          <div class="cmp-bar-lab">熟练到能解决问题的比例 80%</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 分层 -->
+  <section>
+    <div class="hd">
+      <span class="kicker">LAYERS</span>
+      <span class="num">06 / 10</span>
+    </div>
+    <h2 class="t">工具会过时，能力不会</h2>
+    <p class="deck">越往下的东西，越值得花时间</p>
+
+    <div class="body">
+      <div class="layers">
+        <div class="layer l1">
+          <span class="l-title">工具操作</span>
+          <span class="l-note">半衰期 ≈ 6 个月</span>
+        </div>
+        <div class="layer l2">
+          <span class="l-title">工作流设计</span>
+          <span class="l-note">半衰期 ≈ 2 年</span>
+        </div>
+        <div class="layer l3">
+          <span class="l-title">判断力 · 提问力 · 结构思维</span>
+          <span class="l-note">长期有效</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 矩阵 -->
+  <section>
+    <div class="hd">
+      <span class="kicker">THE FILTER</span>
+      <span class="num">07 / 10</span>
+    </div>
+    <h2 class="t">不是每一个都值得学</h2>
+    <p class="deck">先过一遍筛子，再决定要不要花时间</p>
+
+    <div class="body">
+      <div class="matrix-wrap">
+        <div class="axis-y">学习成本</div>
+
+        <div class="matrix">
+          <div class="mq">
+            <h4>直接跳过</h4>
+            <p>成本高 · 价值低</p>
+          </div>
+          <div class="mq">
+            <h4>排期学</h4>
+            <p>成本高 · 价值高</p>
+          </div>
+          <div class="mq">
+            <h4>随手看</h4>
+            <p>成本低 · 价值低</p>
+          </div>
+          <div class="mq hl">
+            <h4>立刻学</h4>
+            <p>成本低 · 价值高</p>
+          </div>
+        </div>
+
+        <div class="axis-x">长期价值 →</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 时间分配 -->
+  <section>
+    <div class="hd">
+      <span class="kicker">TIME BUDGET</span>
+      <span class="num">08 / 10</span>
+    </div>
+    <h2 class="t">把学习时间切成三块</h2>
+    <p class="deck">大头给用，小头给试，最小的一块给看</p>
+
+    <div class="body">
+      <div class="stack">
+        <div class="seg s1" style="width:70%">70%</div>
+        <div class="seg s2" style="width:20%">20%</div>
+        <div class="seg s3" style="width:10%">10%</div>
+      </div>
+
+      <div class="stack-legend">
+        <div>
+          <span class="sw sw1"></span>
+          <span class="sl-t">用起来</span>
+          <span class="sl-d">深度实践，解决真实问题</span>
+        </div>
+        <div>
+          <span class="sw sw2"></span>
+          <span class="sl-t">试一试</span>
+          <span class="sl-d">小范围验证，控制成本</span>
+        </div>
+        <div>
+          <span class="sw sw3"></span>
+          <span class="sl-t">看一看</span>
+          <span class="sl-d">泛读信息，知道就好</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 三个动作 -->
+  <section>
+    <div class="hd">
+      <span class="kicker">THREE MOVES</span>
+      <span class="num">09 / 10</span>
+    </div>
+    <h2 class="t">从追工具，转向建体系</h2>
+    <p class="deck">三个动作，把节奏拿回自己手里</p>
+
+    <div class="body">
+      <div class="actions">
+        <div class="act">
+          <div class="act-n">01</div>
+          <div class="act-t">定锚点</div>
+          <div class="act-d">先明确要解决的问题<br>再回头去挑工具</div>
+        </div>
+        <div class="act">
+          <div class="act-n">02</div>
+          <div class="act-t">设筛子</div>
+          <div class="act-d">用价值与成本过滤<br>不必每一个都亲自试</div>
+        </div>
+        <div class="act">
+          <div class="act-n">03</div>
+          <div class="act-t">留白</div>
+          <div class="act-d">每周留一段不输入的时间<br>用来消化和复用</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 结尾 -->
+  <section>
+    <div class="end">
+      <div class="end-rule"></div>
+      <h1 class="end-title">跑得快<br>不如跑得久</h1>
+      <p class="end-sub">
+        把工具当手段，把能力当归宿<br>
+        更新永远追不完，但你可以不被它牵着走
+      </p>
+      <div class="end-foot">
+        <span>AI ERA · 观察笔记</span>
+        <span>END</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.1/dist/reveal.js"></script>
+<script>
+Reveal.initialize({
+  width: 1280,
+  height: 720,
+  margin: 0,
+  center: false,
+  hash: true,
+  transition: 'none',
+  controls: true,
+  progress: true,
+  slideNumber: false,
+  keyboard: true,
+  overview: true
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reveal 可视化编辑器</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3z"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4M8 20v-6h8v6"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8"/><path d="M4 4v6h6"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-2 8"/><path d="M20 4v6h-6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+  <symbol id="i-present" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5H5V5h5"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5v.5"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-drag" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l2-2a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-2 2a4 4 0 0 0 6 6l1-1"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4 17l5-5 4 4 3-3 4 4"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-align-left" viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h8"/></symbol>
+  <symbol id="i-align-center" viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M8 18h8"/></symbol>
+  <symbol id="i-align-right" viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M12 18h8"/></symbol>
+  <symbol id="i-robot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4.5V8M9.5 3.5h5"/><circle cx="9" cy="12.5" r="1"/><circle cx="15" cy="12.5" r="1"/><path d="M9.5 16h5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18 16l.9 2.1L21 19l-2.1.9L18 22l-.9-2.1L15 19l2.1-.9z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3h6l-1 5 3 3v3H7v-3l3-3z"/><path d="M12 14v7"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <header class="appbar">
+    <div class="brand">
+      <div class="logo">R</div>
+      <div class="brand-text">
+        <strong>Reveal 编辑器</strong>
+        <span class="badge">单文件</span>
+      </div>
+    </div>
+    <div class="mode-switch" id="modeSwitch">
+      <button data-mode="visual" class="on">
+        <svg class="icon sm"><use href="#i-layers"/></svg>可视化
+      </button>
+      <button data-mode="source">
+        <svg class="icon sm"><use href="#i-code"/></svg>源码
+      </button>
+    </div>
+    <div class="crumbs" id="crumbs"></div>
+    <div class="app-actions">
+      <button class="btn ghost" id="openFileBtn" title="打开本地 HTML 演示文件">
+        <svg class="icon sm"><use href="#i-folder"/></svg>打开文件
+      </button>
+      <button class="icon-btn" id="optionsBtn" title="扩展选项 · 模型配置">
+        <svg class="icon"><use href="#i-robot"/></svg>
+      </button>
+      <button class="btn primary" id="presentBtn">
+        <svg class="icon sm"><use href="#i-present"/></svg>演示
+      </button>
+      <button class="btn primary save" id="saveBtn">
+        <svg class="icon sm"><use href="#i-save"/></svg>保存
+      </button>
+    </div>
+  </header>
+
+  <div class="ctxbar">
+    <div class="ctx-row">
+      <div class="ctx-tools">
+        <div class="fmt-group" id="fmtGroup">
+          <button class="fmt fmt-a" data-fmt="font-dec" title="减小字号">A−</button>
+          <button class="fmt fmt-a" data-fmt="font-inc" title="增大字号">A+</button>
+          <button class="fmt fmt-color" id="fmtColorBtn" data-fmt="color" title="字体颜色">
+            <span class="fmt-color-a">A</span>
+            <span class="fmt-color-bar" id="fmtColorBar"></span>
+          </button>
+          <span class="fmt-sep"></span>
+          <button class="fmt" data-fmt="align-left" title="左对齐">
+            <svg class="icon sm"><use href="#i-align-left"/></svg>
+          </button>
+          <button class="fmt" data-fmt="align-center" title="居中">
+            <svg class="icon sm"><use href="#i-align-center"/></svg>
+          </button>
+          <button class="fmt" data-fmt="align-right" title="右对齐">
+            <svg class="icon sm"><use href="#i-align-right"/></svg>
+          </button>
+          <span class="fmt-sep"></span>
+          <button class="fmt" data-fmt="bold" title="加粗"><b>B</b></button>
+          <button class="fmt" data-fmt="italic" title="斜体"><i>I</i></button>
+          <button class="fmt" data-fmt="strike" title="删除线"><s>S</s></button>
+          <button class="fmt" data-fmt="code" title="行内代码"><span class="mono">&lt;/&gt;</span></button>
+          <button class="fmt" data-fmt="link" title="链接">
+            <svg class="icon sm"><use href="#i-link"/></svg>
+          </button>
+          <span class="fmt-sep"></span>
+          <button class="fmt" data-fmt="h1" title="一级标题">H1</button>
+          <button class="fmt" data-fmt="h2" title="二级标题">H2</button>
+          <button class="fmt" data-fmt="quote" title="引用">“ ”</button>
+          <button class="fmt" data-fmt="clear" title="清除格式">清除</button>
+        </div>
+        <div class="chips" id="revealChips">
+          <span class="chips-label">reveal</span>
+        </div>
+      </div>
+      <div class="ctx-actions">
+        <div class="canvas-tools">
+          <button class="chip-btn" id="zoomOut" title="缩小">−</button>
+          <span class="zoom-label" id="zoomLabel">100%</span>
+          <button class="chip-btn" id="zoomIn" title="放大">+</button>
+          <button class="chip-btn" id="fitBtn" title="适应窗口">
+            <svg class="icon sm"><use href="#i-fit"/></svg>
+          </button>
+          <button class="chip-btn on" id="gridBtn" title="显示网格">
+            <svg class="icon sm"><use href="#i-grid"/></svg>
+          </button>
+          <button class="chip-btn on" id="guideBtn" title="对齐参考线">对齐线</button>
+        </div>
+        <span class="vline"></span>
+        <button class="icon-btn" id="undoBtn" title="撤销 (Ctrl+Z)" disabled>
+          <svg class="icon"><use href="#i-undo"/></svg>
+        </button>
+        <button class="icon-btn" id="redoBtn" title="重做 (Ctrl+Shift+Z)" disabled>
+          <svg class="icon"><use href="#i-redo"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="fmt-pop hidden" id="fmtPop">
+      <div class="fmt-pop-head">
+        <strong>字体颜色</strong>
+        <span class="fmt-pop-hint">有文字选区改选区，无选区改整个元素</span>
+        <button class="fmt-pop-close" id="fmtPopClose" title="关闭" aria-label="关闭">✕</button>
+      </div>
+      <div id="fmtPopBody"></div>
+    </div>
+  </div>
+
+  <main class="workspace" id="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="side-tabs" id="sideTabs">
+          <button data-side="outline" class="on">大纲</button>
+          <button data-side="source">源码</button>
+          <button data-side="control">控制</button>
+          <button data-side="notes">备注</button>
+        </div>
+        <div class="outline-tools" id="outlineTools">
+          <button class="icon-btn sm" id="collapseBtn" title="折叠全部">
+            <svg class="icon sm"><use href="#i-chevron"/></svg>
+          </button>
+          <button class="icon-btn sm" id="addPageBtn" title="新增页面">
+            <svg class="icon sm"><use href="#i-plus"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="outline" id="outlinePane">
+        <div class="outline-hint">拖动卡片边缘排序 · 拖到卡片中间变为垂直子页</div>
+        <div class="tree" id="tree"></div>
+        <div class="tree-drop" id="treeDrop">拖到此处 → 追加为顶层页</div>
+      </div>
+      <div class="pagesource-pane" id="panePageSource"></div>
+      <div class="control-pane" id="paneControl"></div>
+      <div class="notes-pane" id="paneNotes">
+        <div class="notes-head">
+          <svg class="icon sm"><use href="#i-file"/></svg>
+          <strong>演讲备注</strong>
+          <span class="notes-page mono" id="notesPage">—</span>
+        </div>
+        <textarea class="notes-area" id="notesArea" spellcheck="false" placeholder="输入本页演讲备注…"></textarea>
+        <div class="notes-foot">每页独立保存 · 演示时在演讲视图显示</div>
+      </div>
+    </aside>
+    <div class="side-resizer" id="sideResizer" title="拖动调整宽度 · 双击恢复默认"></div>
+
+    <section class="canvas-col">
+      <div class="canvas-wrap" id="canvasWrap">
+        <div class="canvas-stage" id="canvasStage">
+          <div class="slide-frame" id="slideFrame"></div>
+        </div>
+
+        <div class="sel-toolbar" id="selToolbar">
+          <button class="st-handle" id="dragElBtn" title="按住拖动组件">
+            <svg class="icon sm"><use href="#i-drag"/></svg>
+          </button>
+          <span class="st-sep"></span>
+          <button class="st-btn" data-act="up" title="上移">
+            <svg class="icon sm"><use href="#i-up"/></svg>
+          </button>
+          <button class="st-btn" data-act="down" title="下移">
+            <svg class="icon sm"><use href="#i-down"/></svg>
+          </button>
+          <button class="st-btn" data-act="dup" title="复制">
+            <svg class="icon sm"><use href="#i-copy"/></svg>
+          </button>
+          <button class="st-btn" data-act="frag" title="设为 fragment">
+            <svg class="icon sm"><use href="#i-dot"/></svg>
+          </button>
+          <button class="st-btn danger" data-act="del" title="删除">
+            <svg class="icon sm"><use href="#i-trash"/></svg>
+          </button>
+          <span class="st-sep"></span>
+          <span class="st-tag" id="selTag">—</span>
+        </div>
+
+        <div class="align-guide-x" id="guideX"></div>
+        <div class="align-guide-y" id="guideY"></div>
+        <div class="canvas-empty" id="canvasEmpty">
+          <svg class="icon"><use href="#i-info"/></svg>
+          <span>打开文件后，点击画布中的元素开始编辑</span>
+        </div>
+      </div>
+
+      <div class="canvas-foot">
+        <span class="canvas-hint">双击编辑 · 方向键翻页 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销</span>
+        <div class="canvas-status">
+          <span class="status-item" id="statusPages">—</span>
+          <span class="status-item" id="statusTheme">主题 —</span>
+          <span class="status-item dirty-item" id="statusDirty"><span class="dot"></span>无文件</span>
+          <span class="mono" id="canvasSize">—</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="source-mode" id="sourceMode">
+    <div class="src-toolbar">
+      <div class="src-right">
+        <span class="src-meta mono" id="srcMeta">UTF-8 · LF</span>
+        <span class="vline"></span>
+        <span class="src-cursor mono" id="srcCursor">行 1, 列 1</span>
+        <span class="vline"></span>
+        <button class="mini-btn" id="srcReload" title="放弃未保存改动并重新读取磁盘文件">
+          <svg class="icon sm"><use href="#i-refresh"/></svg>重新读取
+        </button>
+      </div>
+    </div>
+    <div class="src-editor">
+      <div class="src-gutter" id="srcGutter"></div>
+      <textarea id="srcArea" spellcheck="false"></textarea>
+    </div>
+    <div class="src-foot">
+      <span><svg class="icon sm"><use href="#i-info"/></svg> 源码视图直接编辑文件内容，切回画布后重新解析</span>
+      <span class="mono" id="srcFile">—</span>
+    </div>
+  </section>
+
+  <section class="options-page" id="optionsPage">
+    <div class="opt-head">
+      <button class="btn ghost" id="optionsBack">
+        <svg class="icon sm"><use href="#i-arrow-left"/></svg>返回编辑器
+      </button>
+      <div class="opt-title">
+        <strong>扩展选项 · 模型配置</strong>
+        <span>配置保存在本机扩展存储 · 各配置独立授权 · 仅绿灯模型可用于重构</span>
+      </div>
+      <div class="opt-actions">
+        <span class="opt-summary" id="optSummary">—</span>
+        <button class="btn primary" id="optAddCfg">
+          <svg class="icon sm"><use href="#i-plus"/></svg>新增配置
+        </button>
+      </div>
+    </div>
+    <div class="opt-alert">
+      <svg class="icon sm"><use href="#i-info"/></svg>
+      标题不可重复且卡片按标题升序排列；每个配置最多 15 条模型 ID（允许重复）；至少保留 1 个配置与 1 条模型 ID。
+    </div>
+    <div class="opt-cards" id="optCards"></div>
+  </section>
+
+</div>
+
+<!-- ============ 获取模型列表弹窗 ============ -->
+<div class="overlay" id="dlgModels">
+  <div class="dialog dlg-models">
+    <div class="dlg-head">
+      <div>
+        <h3>获取模型列表</h3>
+        <p id="modelsSub">按 API URL 自动推导地址</p>
+      </div>
+      <button class="icon-btn" data-close="dlgModels"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="models-body">
+      <div class="models-url mono" id="modelsUrl">—</div>
+      <div class="model-picks" id="modelPicks"></div>
+    </div>
+    <div class="dlg-foot">
+      <span class="models-note">旧条目保留原检测状态，仅检测新增条目</span>
+      <div class="grow"></div>
+      <button class="btn ghost" data-close="dlgModels">取消</button>
+      <button class="btn primary" id="modelsConfirm">添加并检测</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 模型重构预览弹窗 ============ -->
+<div class="overlay" id="dlgAi">
+  <div class="dialog dlg-ai">
+    <div class="dlg-head">
+      <div>
+        <h3>AI 重构预览</h3>
+        <p id="aiSub">预览渲染结果 · 应用后写入当前页并可撤销</p>
+      </div>
+      <button class="icon-btn" data-close="dlgAi"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="ai-preview" id="aiPreview">
+      <div class="ai-stage" id="aiStage">
+        <div class="slide-frame" id="aiPreviewFrame"></div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <span class="models-note" id="aiModelNote">—</span>
+      <div class="grow"></div>
+      <button class="btn ghost" id="aiCancel">放弃</button>
+      <button class="btn primary" id="aiApply">应用到画布</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 文件权限弹窗 ============ -->
+<div class="overlay" id="dlgAuth">
+  <div class="dialog dlg-auth">
+    <div class="dlg-head">
+      <div>
+        <h3>需要文件权限</h3>
+        <p id="authSub">—</p>
+      </div>
+      <button class="icon-btn" data-close="dlgAuth"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="dlg-body auth-body">
+      <svg class="icon"><use href="#i-lock"/></svg>
+      <p>浏览器要求确认对本地文件的读写权限。授权后即可继续编辑并保存到原文件。</p>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn ghost" id="authOther">打开其他文件</button>
+      <div class="grow"></div>
+      <button class="btn primary" id="authGrant">授权并打开</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 演示 ============ -->
+<div class="presenter" id="presenter">
+  <div class="pres-stage" id="presStage">
+    <div class="slide-frame present-frame" id="presFrame"></div>
+  </div>
+  <aside class="pres-side" id="presSide">
+    <div class="pres-side-sec">
+      <div class="pres-side-head">
+        <span class="pres-side-title">下一页预览</span>
+        <span class="mono" id="presNextLabel">—</span>
+      </div>
+      <div class="pres-next-fit" id="presNextFit">
+        <div class="slide-frame pres-next-frame" id="presNextFrame"></div>
+      </div>
+    </div>
+    <div class="pres-side-sec">
+      <div class="pres-side-head"><span class="pres-side-title">计时</span></div>
+      <div class="pres-side-timer">
+        <span class="pres-sp-clock mono" id="presSpClock">00:00</span>
+        <span class="pres-sp-meta mono" id="presSpMeta">—</span>
+      </div>
+    </div>
+    <div class="pres-side-sec grow">
+      <div class="pres-side-head"><span class="pres-side-title">演讲备注</span></div>
+      <pre class="pres-notes-body pres-side-notes" id="presSpNotes"></pre>
+    </div>
+  </aside>
+  <div class="pres-bar">
+    <button class="pres-btn" id="presPrev" title="上一页">
+      <svg class="icon"><use href="#i-arrow-left"/></svg>
+    </button>
+    <span class="mono" id="presPage">0 / 0</span>
+    <button class="pres-btn" id="presNext" title="下一页">
+      <svg class="icon"><use href="#i-arrow-right"/></svg>
+    </button>
+    <div class="pres-progress"><i id="presProgress"></i></div>
+    <span class="pres-timing mono" id="presTiming"></span>
+    <span class="pres-clock mono" id="presClock">00:00</span>
+    <label class="pres-speaker" id="presSpeakerWrap" title="勾选后幻灯片投放到副屏，本窗口显示演讲者视图">
+      <input type="checkbox" id="presSpeaker">
+      <span>演讲视图</span>
+    </label>
+    <button class="pres-btn" id="presNotesBtn" title="演讲备注 (N)">
+      <svg class="icon"><use href="#i-file"/></svg>
+    </button>
+    <button class="pres-exit" id="presClose">退出 (Esc)</button>
+  </div>
+  <div class="pres-overlay hide" id="presNotes">
+    <div class="pres-card">
+      <div class="pres-card-head">
+        <strong>演讲备注</strong>
+        <button class="pres-card-x" id="presNotesClose" title="关闭">×</button>
+      </div>
+      <pre class="pres-notes-body" id="presNotesBody"></pre>
+    </div>
+  </div>
+  <div class="pres-overlay hide" id="presLink">
+    <div class="pres-card pres-link-card">
+      <div class="pres-card-head">
+        <strong id="presLinkTitle">链接预览</strong>
+        <button class="pres-card-x" id="presLinkClose" title="关闭">×</button>
+      </div>
+      <div class="pres-link-body" id="presLinkBody"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

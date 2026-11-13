@@ -1,0 +1,21 @@
+/* 内置主题：black */
+.reveal {
+  background: #191919;
+  color: #f2f4f8;
+}
+.reveal h1, .reveal h2, .reveal h3, .reveal h4 {
+  color: #ffffff;
+}
+.reveal a { color: #7ab0ff; }
+.reveal blockquote {
+  border-left-color: #3f5b86;
+  background: #202631;
+  color: #c3cbd9;
+}
+.reveal pre {
+  background: #202631;
+  border-color: #2e3644;
+}
+.reveal code {
+  background: rgba(122, 176, 255, .14);
+}

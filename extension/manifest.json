@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Reveal 可视化编辑器",
+  "version": "1.0.0",
+  "description": "本地单文件 reveal.js HTML 演示编辑器：自动载入当前浏览的文件、大纲树、画布编辑、页内源码与 AI 重构、进度计时演示。",
+  "minimum_chrome_version": "114",
+  "permissions": ["storage", "tabs"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "打开 Reveal 编辑器",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_ui": {
+    "page": "editor.html?view=options",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

@@ -1,0 +1,203 @@
+/* reveal.js 兼容的基础排版：只负责“幻灯片画布”的容器语义，
+   具体视觉由项目的 style.css 与主题覆盖 */
+
+:host {
+  all: initial;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.reveal {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+  color: #141922;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.reveal .slides {
+  position: absolute;
+  inset: 0;
+}
+
+.reveal .slides section {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 52px 60px;
+  overflow: hidden;
+  text-align: left;
+}
+
+.reveal .slides section.present { display: block; }
+
+.reveal * { box-sizing: border-box; }
+
+.reveal h1, .reveal h2, .reveal h3, .reveal h4, .reveal h5, .reveal h6 {
+  margin: 0 0 .45em;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.3px;
+  text-transform: none;
+}
+.reveal h1 { font-size: 2.4em; }
+.reveal h2 { font-size: 1.95em; }
+.reveal h3 { font-size: 1.4em; }
+.reveal h4 { font-size: 1.1em; }
+.reveal p { margin: 0 0 .65em; }
+.reveal p:last-child { margin-bottom: 0; }
+.reveal ul, .reveal ol { margin: .4em 0; padding-left: 1.35em; }
+.reveal li { margin-bottom: .25em; }
+.reveal img, .reveal video, .reveal iframe {
+  max-width: 100%; max-height: 100%;
+}
+.reveal img { object-fit: contain; }
+.reveal a { color: #1f6feb; text-decoration: none; }
+.reveal a:hover { text-decoration: underline; }
+.reveal strong, .reveal b { font-weight: 700; }
+.reveal em, .reveal i { font-style: italic; }
+.reveal code {
+  font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  font-size: .9em;
+  background: rgba(31, 111, 235, .08);
+  border-radius: 4px;
+  padding: .1em .32em;
+}
+.reveal pre {
+  margin: .5em 0;
+  padding: .7em .9em;
+  background: #f5f7fb;
+  border: 1px solid #e2e6ee;
+  border-radius: 8px;
+  overflow: auto;
+  font-size: .72em;
+  line-height: 1.5;
+}
+.reveal pre code { background: transparent; padding: 0; font-size: 1em; }
+.reveal blockquote {
+  margin: .7em 0;
+  padding: .5em .9em;
+  border-left: 3px solid #bcd0f7;
+  background: #f7f9fd;
+  color: #5a6474;
+}
+.reveal table { border-collapse: collapse; }
+.reveal hr { border: 0; border-top: 1px solid #e2e6ee; margin: 1em 0; }
+.reveal .slides section[hidden] { display: none; }
+
+/* reveal 内置布局辅助类 */
+.reveal .r-fit-text { display: inline-block; white-space: nowrap; max-width: 100%; line-height: 1.1; }
+.reveal .r-stretch { max-width: none; max-height: none; width: auto; height: 75%; }
+.reveal .r-stack { display: grid; place-items: center; }
+.reveal .r-stack > * { grid-area: 1 / 1; margin: auto; }
+.reveal .r-frame { border: 4px solid rgba(0, 0, 0, .15); box-shadow: 0 0 10px rgba(0, 0, 0, .15); }
+.reveal .center { text-align: center; }
+.reveal .left { text-align: left; }
+.reveal .right { text-align: right; }
+
+/* 片段：演示态逐个显现 */
+.reveal .fragment {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .25s ease, transform .25s ease, color .25s ease;
+  transform: translateY(4px);
+}
+.reveal .fragment.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+/* 方向淡入 */
+.reveal .fragment.fade-up { transform: translateY(24px); }
+.reveal .fragment.fade-down { transform: translateY(-24px); }
+.reveal .fragment.fade-left { transform: translateX(24px); }
+.reveal .fragment.fade-right { transform: translateX(-24px); }
+
+/* 初始可见的退出型 / 强调型 */
+.reveal .fragment.fade-out,
+.reveal .fragment.semi-fade-out,
+.reveal .fragment.strike,
+.reveal .fragment.grow,
+.reveal .fragment.shrink,
+.reveal .fragment.highlight-red,
+.reveal .fragment.highlight-blue,
+.reveal .fragment.highlight-green {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.reveal .fragment.fade-out.visible,
+.reveal .fragment.fade-in-then-out.visible,
+.reveal .fragment.current-visible.visible {
+  opacity: 0;
+  visibility: hidden;
+}
+.reveal .fragment.semi-fade-out.visible,
+.reveal .fragment.fade-in-then-semi-out.visible {
+  opacity: .5;
+  visibility: visible;
+}
+.reveal .fragment.strike.visible { text-decoration: line-through; }
+.reveal .fragment.grow { transform: scale(.85); }
+.reveal .fragment.grow.visible { transform: scale(1.15); }
+.reveal .fragment.shrink { transform: scale(1.15); }
+.reveal .fragment.shrink.visible { transform: scale(.85); }
+.reveal .fragment.highlight-red.visible,
+.reveal .fragment.highlight-current-red.visible { color: #ff2c2d; }
+.reveal .fragment.highlight-blue.visible,
+.reveal .fragment.highlight-current-blue.visible { color: #1b91ff; }
+.reveal .fragment.highlight-green.visible,
+.reveal .fragment.highlight-current-green.visible { color: #17b52e; }
+
+/* 演示态：仅当前步生效的退出/高亮类型 */
+.reveal:not(.editing) .fragment.fade-in-then-out.visible.current-fragment,
+.reveal:not(.editing) .fragment.current-visible.visible.current-fragment {
+  opacity: 1;
+  visibility: visible;
+}
+.reveal:not(.editing) .fragment.fade-in-then-out.visible:not(.current-fragment),
+.reveal:not(.editing) .fragment.current-visible.visible:not(.current-fragment) {
+  opacity: 0;
+  visibility: hidden;
+}
+.reveal:not(.editing) .fragment.fade-in-then-semi-out.visible.current-fragment {
+  opacity: 1;
+  visibility: visible;
+}
+.reveal:not(.editing) .fragment.fade-in-then-semi-out.visible:not(.current-fragment) {
+  opacity: .5;
+  visibility: visible;
+}
+.reveal:not(.editing) .fragment.highlight-current-red.visible:not(.current-fragment) { color: inherit; }
+.reveal:not(.editing) .fragment.highlight-current-blue.visible:not(.current-fragment) { color: inherit; }
+.reveal:not(.editing) .fragment.highlight-current-green.visible:not(.current-fragment) { color: inherit; }
+
+/* 编辑态：内容保持可见，同时预览强调与终态效果 */
+.reveal.editing .fragment {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  text-decoration: none;
+}
+.reveal.editing .fragment.fade-out,
+.reveal.editing .fragment.fade-in-then-out,
+.reveal.editing .fragment.current-visible { opacity: .18; }
+.reveal.editing .fragment.semi-fade-out,
+.reveal.editing .fragment.fade-in-then-semi-out { opacity: .5; }
+.reveal.editing .fragment.strike { text-decoration: line-through; }
+.reveal.editing .fragment.grow { transform: scale(1.08); }
+.reveal.editing .fragment.shrink { transform: scale(.92); }
+.reveal.editing .fragment.highlight-red,
+.reveal.editing .fragment.highlight-current-red { color: #ff2c2d; }
+.reveal.editing .fragment.highlight-blue,
+.reveal.editing .fragment.highlight-current-blue { color: #1b91ff; }
+.reveal.editing .fragment.highlight-green,
+.reveal.editing .fragment.highlight-current-green { color: #17b52e; }
