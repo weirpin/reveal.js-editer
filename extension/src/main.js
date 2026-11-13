@@ -12,7 +12,7 @@ import { parseDeck } from './parse.js';
 import { loadSlideAssets } from './slide.js';
 import { initOutline, renderOutline, markActivePage, ensureCurrentVisible } from './outline.js';
 import {
-  initCanvas, renderCanvas, applyZoom, flushCanvas,
+  initCanvas, renderCanvas, applyZoom, flushCanvas, selectedElement,
 } from './canvas.js';
 import {
   initPageSource, renderPageSource,
@@ -107,6 +107,15 @@ function updateUndoButtons() {
   if (r) r.disabled = !state.redo.length;
 }
 
+function elementLabel(el) {
+  const tag = el.tagName.toLowerCase();
+  const id = el.id ? `#${el.id}` : '';
+  const cls = Array.from(el.classList)
+    .filter((c) => c !== 'is-selected' && c !== 'is-hover')
+    .slice(0, 2);
+  return `${tag}${id}${cls.length ? `.${cls.join('.')}` : ''}`;
+}
+
 function updateCrumbs() {
   const crumbs = $('#crumbs');
   if (!crumbs) return;
@@ -115,12 +124,17 @@ function updateCrumbs() {
     return;
   }
   const page = currentPage();
-  const parts = [`<button class="crumb" data-crumb="file">${esc(state.file.name)}</button>`];
+  const parts = [`<button class="crumb" data-crumb="file" title="${esc(state.file.name)}">${esc(state.file.name)}</button>`];
   if (page) {
     parts.push('<span class="csep">/</span>');
-    parts.push(`<button class="crumb" data-crumb="page">${esc(page.title)}</button>`);
+    parts.push(`<button class="crumb" data-crumb="page" title="${esc(page.title)}">${esc(page.title)}</button>`);
     parts.push('<span class="csep">/</span>');
     parts.push(`<span class="crumb last">#${esc(page.id)}</span>`);
+    const el = selectedElement();
+    parts.push('<span class="csep">/</span>');
+    parts.push(el
+      ? `<span class="crumb-static" title="${esc(elementLabel(el))}">${esc(elementLabel(el))}</span>`
+      : '<span class="crumb-static muted">未选中元素</span>');
   }
   crumbs.innerHTML = parts.join('');
 }

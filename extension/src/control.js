@@ -537,22 +537,6 @@ function signature(page, el) {
   });
 }
 
-function scopeHtml(page, el) {
-  const tag = el ? el.tagName.toLowerCase() : '';
-  const cls = el
-    ? Array.from(el.classList).filter((c) => c !== 'is-selected' && c !== 'is-hover')
-    : [];
-  return `<div class="ctl-scope">
-    <div class="ctl-scope-row">
-      <span class="ctl-tag page">页面</span>
-      <strong class="ctl-scope-title">${esc(page.title)}</strong>
-      <span class="ctl-tag ${el ? 'el' : ''}">元素</span>
-      <span class="ctl-scope-el">${el ? `${esc(tag)}${cls.length ? esc(`.${cls.join('.')}`) : ''}` : '未选中 · 元素级标记已置灰'}</span>
-      <span class="ctl-scope-id mono">#${esc(page.id)}</span>
-    </div>
-  </div>`;
-}
-
 function itemValue(item, ctx) {
   if (item.scope === 'page') return pageAttrValue(ctx.page, item.name);
   const el = resolveTarget(ctx.el, item.name);
@@ -1110,8 +1094,7 @@ export function renderControl({ force = false } = {}) {
 
   const keepTop = pane.scrollTop;
   const groups = GROUPS.map((g) => groupHtml(g, { page, el })).join('');
-  pane.innerHTML = `${scopeHtml(page, el)}
-    <div class="ctl-groups">${groups}</div>
+  pane.innerHTML = `<div class="ctl-groups">${groups}</div>
     <div class="ctl-foot">
       <button class="mini-btn" data-act="reset-chips">恢复默认标记</button>
       <span class="ctl-foot-note">顶部固定标记保存在本机浏览器</span>
