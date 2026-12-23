@@ -15,12 +15,14 @@ export const state = {
   deckStyles: [],      // 文件内 <style>（只读注入预览）
   externalCss: 0,      // 外部样式表数量（仅用于提示）
   currentId: null,
+  selectedIds: [],     // 大纲多选中的内容页 id（≥2 时进入平铺预览与合并模式）
   sideTab: 'outline',
   mode: 'visual',
   zoom: 1,
   showGrid: true,
   showGuides: true,
   selection: null,
+  selections: [],
   undo: [],
   redo: [],
   dirty: false,
@@ -38,10 +40,11 @@ function emit(reason) {
 }
 export { emit };
 
-export function initFile({ name, handle, text, deck }) {
-  state.file = { name, handle: handle || null };
+export function initFile({ name, handle, text, deck, isNew = false }) {
+  state.file = { name, handle: handle || null, isNew: !!isNew };
   state.text = text;
-  state.original = text;
+  /* 新建文件尚未落盘：以空串为基线，初始即为待保存 */
+  state.original = isNew ? '' : text;
   state.title = deck.title;
   state.config = deck.config;
   state.pages = deck.pages;
@@ -49,12 +52,13 @@ export function initFile({ name, handle, text, deck }) {
   state.deckStyles = deck.styles || [];
   state.externalCss = deck.externalCss || 0;
   state.currentId = firstLeafId(state.pages);
+  state.selectedIds = [];
   state.undo = [];
   state.redo = [];
   state.selection = null;
   state.mode = 'visual';
   state.sideTab = 'outline';
-  state.dirty = false;
+  state.dirty = !!isNew;
   emit('project');
 }
 
@@ -150,6 +154,7 @@ function restore(json) {
   state.indexMeta = snap.indexMeta;
   state.text = snap.text;
   state.currentId = snap.currentId;
+  state.selectedIds = [];
   state.selection = null;
   refreshDirty();
   emit('restore');
@@ -172,8 +177,113 @@ export function redo() {
 export function setCurrent(id) {
   if (!findPage(id)) return;
   state.currentId = id;
+  state.selectedIds = [];
   state.selection = null;
   emit('current');
+}
+
+/* ---------------- 大纲多选 ---------------- */
+
+export const MULTI_LIMIT = 8;
+
+export function isMultiSelect() {
+  return state.selectedIds.length >= 2;
+}
+
+/* 按大纲顺序返回选中的内容页 */
+export function selectedPages() {
+  if (!state.selectedIds.length) return [];
+  const set = new Set(state.selectedIds);
+  return contentPages().filter((p) => set.has(p.id));
+}
+
+export function exitMultiSelect() {
+  if (!state.selectedIds.length) return;
+  state.selectedIds = [];
+  emit('current');
+}
+
+/* Ctrl+点击大纲页：切换选中；只剩 1 页时自动退回单页 */
+export function toggleMultiSelect(id) {
+  const page = findPage(id);
+  if (!page || page.type === 'container') return false;
+  const cur = state.selectedIds;
+  let next;
+  if (!cur.length) {
+    const curPage = findPage(state.currentId);
+    const hasAnchor = curPage && curPage.type !== 'container' && curPage.id !== id;
+    next = hasAnchor ? [curPage.id, id] : [id];
+  } else if (cur.includes(id)) {
+    next = cur.filter((x) => x !== id);
+  } else {
+    if (cur.length >= MULTI_LIMIT) {
+      toast(`一次最多选择 ${MULTI_LIMIT} 页`);
+      return false;
+    }
+    next = [...cur, id];
+  }
+  if (next.length <= 1) {
+    state.selectedIds = [];
+    const keep = next[0] || state.currentId;
+    if (keep && findPage(keep)) state.currentId = keep;
+    state.selection = null;
+    emit('current');
+    return true;
+  }
+  state.selectedIds = next;
+  /* 锚点：新点击页成为当前页；取消锚点页时回退到最后一个选中页 */
+  if (next.includes(id)) state.currentId = id;
+  else if (!next.includes(state.currentId)) state.currentId = next[next.length - 1];
+  state.selection = null;
+  emit('multi');
+  return true;
+}
+
+/* 同步大纲标题：仅在有新标题且与原标题不同时改写，并写 data-title 落盘 */
+export function setPageTitle(id, title) {
+  const page = findPage(id);
+  if (!page) return false;
+  const next = String(title || '').replace(/\s+/g, ' ').trim();
+  if (!next || page.title === next) return false;
+  page.title = next;
+  page.titleCustom = true;
+  markPageDirty(page);
+  return true;
+}
+
+/* 合并应用：写入接收页并删除其余选中页，一次完成（调用方负责 pushUndo） */
+export function mergePagesInto({ targetId, removeIds, classes, attrs, content, notes, title }) {
+  const target = findPage(targetId);
+  if (!target || target.type === 'container') return null;
+  const drop = new Set((removeIds || []).filter((id) => id && id !== targetId));
+  let removed = 0;
+  drop.forEach((id) => {
+    const loc = locate(id);
+    if (!loc) return;
+    loc.list.splice(loc.index, 1);
+    removed += 1;
+  });
+  if (!removed) return null;
+  target.classes = String(classes || '').trim();
+  target.attrs = (attrs || [])
+    .filter((a) => a && a.name)
+    .map((a) => ({ name: String(a.name).toLowerCase(), value: a.value == null ? '' : String(a.value) }));
+  target.content = content;
+  if (typeof notes === 'string') target.notes = notes;
+  let titleChanged = false;
+  const nextTitle = String(title || '').replace(/\s+/g, ' ').trim();
+  if (nextTitle && target.title !== nextTitle) {
+    target.title = nextTitle;
+    target.titleCustom = true;
+    titleChanged = true;
+  }
+  target.dirty = true;
+  target.rawText = null;
+  state.currentId = targetId;
+  state.selectedIds = [];
+  state.selection = null;
+  rebuildIndex();
+  return { target, removed, titleChanged };
 }
 
 /* ---------------- 页面编辑 ---------------- */
@@ -247,6 +357,37 @@ export function nextPageId() {
   return `page-${Math.max(0, ...nums) + 1}`;
 }
 
+/* 把普通页就地转为垂直分组：分组承接原序号，原内容下沉为第 1 个子页 */
+function containerize(page) {
+  if (!page || page.type === 'container') return page;
+  const child = {
+    id: uniqueId(`${page.id}-1`),
+    classes: page.classes,
+    attrs: (page.attrs || []).slice(),
+    notes: page.notes || '',
+    type: 'html',
+    kind: page.kind,
+    title: page.title,
+    titleCustom: page.titleCustom,
+    content: page.content,
+    children: [],
+    rawText: null,
+    dirty: true,
+  };
+  page.type = 'container';
+  page.kind = 'container';
+  page.classes = '';
+  page.attrs = [];
+  page.content = '';
+  page.notes = '';
+  page.title = '分组';
+  page.titleCustom = false;
+  page.children = [child];
+  page.dirty = true;
+  page.rawText = null;
+  return page;
+}
+
 export function addPage(type = 'html', opts = {}) {
   if (!state.file) return null;
   pushUndo();
@@ -260,7 +401,8 @@ export function addPage(type = 'html', opts = {}) {
     kind: 'default',
     title: '新页面',
     titleCustom: true,
-    content: '<h2 class="slide-title">新页面</h2>\n<p>在这里补充内容。</p>',
+    /* 新建即空白页：画布显示粘贴引导，由用户粘贴文本/Markdown 生成内容 */
+    content: '',
     children: [],
     rawText: null,
     dirty: true,
@@ -268,7 +410,8 @@ export function addPage(type = 'html', opts = {}) {
 
   if (opts.parentId) {
     const parent = findPage(opts.parentId);
-    if (parent && parent.type === 'container') {
+    if (parent) {
+      containerize(parent);
       parent.children.push(page);
       parent.dirty = true;
     } else {
@@ -284,6 +427,7 @@ export function addPage(type = 'html', opts = {}) {
 
   rebuildIndex();
   state.currentId = id;
+  state.selectedIds = [];
   state.selection = null;
   emit('structure');
   return page;
@@ -314,6 +458,7 @@ export function duplicatePage(id) {
   loc.list.splice(loc.index + 1, 0, copy);
   rebuildIndex();
   state.currentId = copy.id;
+  state.selectedIds = [];
   emit('structure');
   return copy;
 }
@@ -327,6 +472,7 @@ export function deletePage(id) {
     const flat = contentPages();
     state.currentId = flat.length ? flat[Math.min(loc.index, flat.length - 1)].id : null;
   }
+  state.selectedIds = [];
   rebuildIndex();
   emit('structure');
 }
@@ -343,29 +489,7 @@ export function movePage(dragId, targetId, position) {
   const [moved] = from.list.splice(from.index, 1);
 
   if (position === 'child') {
-    if (target.type !== 'container') {
-      const child = {
-        id: uniqueId(`${target.id}-1`),
-        classes: target.classes,
-        attrs: (target.attrs || []).slice(),
-        notes: target.notes,
-        type: 'html',
-        kind: target.kind,
-        title: target.title,
-        titleCustom: target.titleCustom,
-        content: target.content,
-        children: [],
-        rawText: null,
-        dirty: true,
-      };
-      target.type = 'container';
-      target.kind = 'container';
-      target.content = '';
-      target.children = [child];
-      target.dirty = true;
-      target.rawText = null;
-      if (!target.titleCustom) target.title = '垂直分组';
-    }
+    containerize(target);
     target.dirty = true;
     target.children.push(moved);
   } else {
@@ -375,6 +499,7 @@ export function movePage(dragId, targetId, position) {
     to.list.splice(index, 0, moved);
   }
 
+  state.selectedIds = [];
   rebuildIndex();
   emit('structure');
   return true;
@@ -388,6 +513,7 @@ export function appendToRoot(dragId) {
   pushUndo();
   const [moved] = from.list.splice(from.index, 1);
   state.pages.push(moved);
+  state.selectedIds = [];
   rebuildIndex();
   emit('structure');
 }
@@ -432,6 +558,7 @@ export function reparseDeck(text, { keepCurrent = true } = {}) {
   refreshDirty();
   if (keepCurrent && current && findPage(current)) state.currentId = current;
   else state.currentId = firstLeafId(state.pages);
+  state.selectedIds = [];
   state.selection = null;
   emit('reparse');
 }

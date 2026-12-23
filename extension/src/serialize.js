@@ -34,9 +34,22 @@ function serializeNode(node, depth) {
 
   if (VOID.has(tag)) return [`${pad}<${tag}${attrs}>`];
 
-  if (tag === 'pre' || tag === 'textarea') {
+  if (tag === 'pre') {
+    /* 保留 pre > code 包裹与语言/行号属性；代码文本必须转义，避免 < & 破坏源码 */
+    const codeEl = Array.from(node.children).find((c) => c.tagName.toLowerCase() === 'code');
+    if (codeEl) {
+      const raw = String(codeEl.textContent || '').replace(/^\n/, '').replace(/\n$/, '');
+      const codeAttrs = attrString(codeEl);
+      /* 代码整体内联输出，避免格式化缩进被浏览器当成代码内容 */
+      return [`${pad}<pre${attrs}><code${codeAttrs}>${escText(raw)}</code></pre>`];
+    }
     const raw = String(node.textContent || '').replace(/^\n/, '').replace(/\n$/, '');
-    return [`${pad}<${tag}${attrs}>`, ...raw.split('\n').map((l) => `${pad}  ${l}`), `${pad}</${tag}>`];
+    return [`${pad}<pre${attrs}>`, ...raw.split('\n').map((l) => `${pad}  ${escText(l)}`), `${pad}</pre>`];
+  }
+
+  if (tag === 'textarea') {
+    const raw = String(node.textContent || '').replace(/^\n/, '').replace(/\n$/, '');
+    return [`${pad}<textarea${attrs}>`, ...raw.split('\n').map((l) => `${pad}  ${escText(l)}`), `${pad}</textarea>`];
   }
 
   if (tag === 'script' || tag === 'style') {

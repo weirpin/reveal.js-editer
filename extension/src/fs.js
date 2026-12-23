@@ -3,6 +3,8 @@
 const DB_NAME = 'reveal-editor-fs';
 const STORE = 'handles';
 const KEY = 'last-file';
+const PATH_KEY = 'last-path';
+const DRAFT_KEY = 'last-draft';
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -45,6 +47,27 @@ export async function loadFileHandle() {
 
 export async function clearFileHandle() {
   try { await idbSet(KEY, null); } catch (err) { /* ignore */ }
+}
+
+export async function saveLastPath(path) {
+  try { await idbSet(PATH_KEY, path || ''); } catch (err) { /* ignore */ }
+}
+
+export async function loadLastPath() {
+  try { return (await idbGet(PATH_KEY)) || ''; } catch (err) { return ''; }
+}
+
+/* 未保存草稿：{ name, path, text, savedAt } */
+export async function saveDraft(draft) {
+  try { await idbSet(DRAFT_KEY, draft || null); } catch (err) { /* ignore */ }
+}
+
+export async function loadDraft() {
+  try { return await idbGet(DRAFT_KEY); } catch (err) { return null; }
+}
+
+export async function clearDraft() {
+  try { await idbSet(DRAFT_KEY, null); } catch (err) { /* ignore */ }
 }
 
 export async function pickFile() {

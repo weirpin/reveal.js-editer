@@ -16,11 +16,129 @@ const PRES_CSS = `
 .pres-slide { position: absolute; inset: 0; overflow: hidden; will-change: transform, opacity; }
 .pres-slide .slides { position: absolute; inset: 0; }
 .pres-slide .slide-bg { z-index: 0; }
+
+/* reveal.js 原生方向键：几何与动效取自官方 reveal.scss */
+@keyframes bounce-right {
+  0%, 10%, 25%, 40%, 50% { transform: translateX(0); }
+  20% { transform: translateX(10px); }
+  30% { transform: translateX(-5px); }
+}
+@keyframes bounce-left {
+  0%, 10%, 25%, 40%, 50% { transform: translateX(0); }
+  20% { transform: translateX(-10px); }
+  30% { transform: translateX(5px); }
+}
+@keyframes bounce-down {
+  0%, 10%, 25%, 40%, 50% { transform: translateY(0); }
+  20% { transform: translateY(10px); }
+  30% { transform: translateY(-5px); }
+}
+.reveal .controls {
+  position: absolute;
+  top: auto; left: auto;
+  bottom: 12px; right: 12px;
+  z-index: 11;
+  color: inherit;
+  pointer-events: none;
+  /* 跟随 reveal 官方 10px 基准再收小一档，配合画布缩放更克制 */
+  font-size: 9px;
+}
+.reveal .controls button {
+  position: absolute; margin: 0; padding: 0;
+  border: 0; outline: 0; background-color: transparent;
+  color: currentColor; cursor: pointer; font-size: inherit;
+  z-index: 2; pointer-events: auto;
+  transform: scale(.9999);
+  transition: color .2s ease, opacity .2s ease, transform .2s ease;
+  visibility: hidden; opacity: 0;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+.reveal .controls .controls-arrow:before,
+.reveal .controls .controls-arrow:after {
+  content: ''; position: absolute; top: 0; left: 0;
+  width: 2.6em; height: .5em; border-radius: .25em;
+  background-color: currentColor;
+  transition: all .15s ease, background-color .8s ease;
+  transform-origin: .2em 50%;
+  will-change: transform;
+}
+.reveal .controls .controls-arrow {
+  position: relative; width: 3.6em; height: 3.6em;
+}
+.reveal .controls .controls-arrow:before {
+  transform: translateX(.5em) translateY(1.55em) rotate(45deg);
+}
+.reveal .controls .controls-arrow:after {
+  transform: translateX(.5em) translateY(1.55em) rotate(-45deg);
+}
+.reveal .controls .controls-arrow:hover:before {
+  transform: translateX(.5em) translateY(1.55em) rotate(40deg);
+}
+.reveal .controls .controls-arrow:hover:after {
+  transform: translateX(.5em) translateY(1.55em) rotate(-40deg);
+}
+.reveal .controls .controls-arrow:active:before {
+  transform: translateX(.5em) translateY(1.55em) rotate(36deg);
+}
+.reveal .controls .controls-arrow:active:after {
+  transform: translateX(.5em) translateY(1.55em) rotate(-36deg);
+}
+.reveal .controls .navigate-left {
+  right: 6.4em; bottom: 3.2em;
+  transform: translateX(-10px);
+}
+.reveal .controls .navigate-right {
+  right: 0; bottom: 3.2em;
+  transform: translateX(10px);
+}
+.reveal .controls .navigate-right .controls-arrow { transform: rotate(180deg); }
+.reveal .controls .navigate-up {
+  right: 3.2em; bottom: 6.4em;
+  transform: translateY(-10px);
+}
+.reveal .controls .navigate-up .controls-arrow { transform: rotate(90deg); }
+.reveal .controls .navigate-down {
+  right: 3.2em; bottom: -1.4em;
+  padding-bottom: 1.4em;
+  transform: translateY(10px);
+}
+.reveal .controls .navigate-down .controls-arrow { transform: rotate(-90deg); }
+.reveal .controls button.enabled {
+  visibility: visible; opacity: .9; cursor: pointer; transform: none;
+}
+.reveal .controls button.enabled.fragmented { opacity: .5; }
+.reveal .controls button.enabled:hover,
+.reveal .controls button.enabled.fragmented:hover { opacity: 1; }
+.reveal .controls .navigate-right.highlight {
+  animation: bounce-right 2s 50 both ease-out;
+}
+.reveal .controls .navigate-left.highlight {
+  animation: bounce-left 2s 50 both ease-out;
+}
+.reveal .controls .navigate-down.highlight {
+  animation: bounce-down 2s 50 both ease-out;
+}
+/* 没有垂直分组时，左右箭头并排落在右下角 */
+.reveal:not(.has-vertical-slides) .controls .navigate-left {
+  bottom: 1.4em; right: calc(.5em + 1.4em + 3.6em);
+}
+.reveal:not(.has-vertical-slides) .controls .navigate-right {
+  bottom: 1.4em; right: .5em;
+}
 `;
+
+const CONTROLS_HTML = `<div class="controls">
+  <button class="navigate-left" data-nav="left" aria-label="上一页" disabled><div class="controls-arrow"></div></button>
+  <button class="navigate-right" data-nav="right" aria-label="下一页" disabled><div class="controls-arrow"></div></button>
+  <button class="navigate-up" data-nav="up" aria-label="上一子页" disabled><div class="controls-arrow"></div></button>
+  <button class="navigate-down" data-nav="down" aria-label="下一子页" disabled><div class="controls-arrow"></div></button>
+</div>`;
 
 let list = [];
 let groupOf = [];
 let groupCount = 0;
+let deckHasVertical = false;
 let index = 0;
 let fragsShown = 0;
 let open_ = false;
@@ -35,11 +153,23 @@ let timingTimer = null;
 let timingLeft = 0;
 let notesOpen = false;
 let linkOpen = false;
+let navGuardAt = 0;
+let navigatedH = false;
+let navigatedV = false;
+let highlightNav = null;
 
 const CHANNEL_NAME = 'reveal-present';
 let speakerOn = false;
 let audienceWin = null;
+let audienceWindowId = null;
 let channel = null;
+
+/* 是否运行在扩展环境（可用后台创建全屏窗口） */
+function hasExtensionBridge() {
+  return typeof chrome !== 'undefined'
+    && !!(chrome.runtime && chrome.runtime.id && chrome.runtime.sendMessage)
+    && location.protocol === 'chrome-extension:';
+}
 
 function page() {
   return list[index] || null;
@@ -71,6 +201,7 @@ function buildList() {
   list = visible.map((r) => r.page);
   groupOf = visible.map((r) => r.group);
   groupCount = state.pages.length;
+  deckHasVertical = state.pages.some((p) => p.type === 'container' && (p.children || []).length > 1);
 }
 
 function firstLeaf(node) {
@@ -94,11 +225,111 @@ function ensureFrame({ reset = false } = {}) {
     const style = document.createElement('style');
     style.textContent = PRES_CSS;
     currentRoot.appendChild(style);
+    mountControls(currentRoot, handleNav);
     wireShadow(currentRoot);
   } else {
     currentRoot = frame.shadowRoot;
   }
   return currentRoot;
+}
+
+/* 在 shadow root 内挂载 reveal 原生方向键（结构与官方 controls.js 一致） */
+function mountControls(root, onNav) {
+  if (!root) return null;
+  const reveal = root.querySelector('.reveal');
+  if (!reveal) return null;
+  let box = reveal.querySelector('.controls');
+  if (!box) {
+    reveal.insertAdjacentHTML('beforeend', CONTROLS_HTML);
+    box = reveal.querySelector('.controls');
+    box.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-nav]');
+      if (!btn || btn.disabled) return;
+      e.stopPropagation();
+      navGuardAt = Date.now();
+      onNav(btn.getAttribute('data-nav'));
+    });
+  }
+  return box;
+}
+
+/* 当前页可用的方向：与 reveal.availableRoutes() 语义对齐 */
+function navRoutes() {
+  const group = groupOf[index];
+  let start = index;
+  while (start > 0 && groupOf[start - 1] === group) start--;
+  let end = index;
+  while (end < list.length - 1 && groupOf[end + 1] === group) end++;
+  const total = fragmentTotal(sectionEl());
+  return {
+    left: start > 0,
+    right: end < list.length - 1,
+    up: index > start,
+    down: index < end,
+    hasVertical: end > start,
+    fragPrev: fragsShown > 0,
+    fragNext: fragsShown < total,
+  };
+}
+
+/* 按 reveal 原生规则刷新方向键：enabled / fragmented / highlight */
+function updateControlsFor(root, routes) {
+  if (!root) return;
+  const box = root.querySelector('.controls');
+  if (!box) return;
+  const reveal = root.querySelector('.reveal');
+  if (reveal) {
+    /* 布局类按整份演示判断，与官方一致 */
+    reveal.classList.toggle('has-vertical-slides', deckHasVertical);
+    reveal.classList.toggle('has-horizontal-slides', groupCount > 1);
+  }
+  const btn = (nav) => box.querySelector(`[data-nav="${nav}"]`);
+  ['left', 'right', 'up', 'down'].forEach((nav) => {
+    const el = btn(nav);
+    if (!el) return;
+    el.classList.remove('enabled', 'fragmented');
+    el.disabled = true;
+  });
+  const enable = (nav) => {
+    const el = btn(nav);
+    if (!el) return;
+    el.classList.add('enabled');
+    el.disabled = false;
+  };
+  if (routes.left) enable('left');
+  if (routes.right) enable('right');
+  if (routes.up) enable('up');
+  if (routes.down) enable('down');
+
+  const fragment = (nav) => {
+    const el = btn(nav);
+    if (!el) return;
+    el.classList.add('fragmented', 'enabled');
+    el.disabled = false;
+  };
+  if (routes.hasVertical) {
+    if (routes.fragPrev) fragment('up');
+    if (routes.fragNext) fragment('down');
+  } else {
+    if (routes.fragPrev) fragment('left');
+    if (routes.fragNext) fragment('right');
+  }
+
+  /* 首次引导：与官方 controlsTutorial 一致，先提示向下，再提示向右 */
+  let target = null;
+  if (!navigatedV && routes.down) target = 'down';
+  else if (!navigatedH && routes.right) target = 'right';
+  if (target !== highlightNav) {
+    ['left', 'right', 'up', 'down'].forEach((nav) => btn(nav)?.classList.remove('highlight'));
+    if (target) btn(target)?.classList.add('highlight');
+    highlightNav = target;
+  }
+}
+
+function updateControls() {
+  const root = currentRoot;
+  if (!root) return;
+  updateControlsFor(root, navRoutes());
 }
 
 function makeStage(p) {
@@ -354,6 +585,7 @@ function tickClock() {
   el.textContent = `${m}:${s}`;
   const side = $('#presSpClock');
   if (side) side.textContent = `${m}:${s}`;
+  /* 普通窗口模式下可原地感知关闭；全屏窗口模式依赖 audience-closed 广播 */
   if (speakerOn && audienceWin && audienceWin.closed) {
     resetSpeaker();
     toast('副屏播放窗口已关闭，已退出演讲视图', 'ok', 3200);
@@ -512,6 +744,7 @@ function stepFragment(dir) {
     fragsShown--;
   }
   setFragmentsVisible(el, fragsShown);
+  updateControls();
   if (speakerOn) syncAudience();
   return true;
 }
@@ -522,6 +755,8 @@ function switchTo(nextIndex, { dir = 1, axis = 'x' } = {}) {
   const from = page();
   const oldStage = currentStage;
   const target = list[nextIndex];
+  if (axis === 'y') navigatedV = true;
+  else navigatedH = true;
   index = nextIndex;
   busy = true;
 
@@ -532,6 +767,7 @@ function switchTo(nextIndex, { dir = 1, axis = 'x' } = {}) {
   updateBar();
   resetTiming();
   clearAuto();
+  updateControls();
   if (speakerOn) {
     renderSpeakerSide();
     syncAudience();
@@ -597,8 +833,8 @@ function stepSlide(dir) {
 
 /* ---------------- 演讲者视图（副屏投屏） ---------------- */
 
-function audiencePageUrl() {
-  const path = 'editor.html?view=audience';
+function audiencePageUrl({ native = false } = {}) {
+  const path = `editor.html?view=audience${native ? '&native=1' : ''}`;
   if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getURL === 'function') {
     return chrome.runtime.getURL(path);
   }
@@ -637,6 +873,12 @@ async function secondaryScreen() {
 function openAudienceWindow(bounds) {
   const features = [
     'popup=yes',
+    'toolbar=no',
+    'menubar=no',
+    'location=no',
+    'status=no',
+    'scrollbars=no',
+    'resizable=yes',
     `left=${Math.round(bounds.left)}`,
     `top=${Math.round(bounds.top)}`,
     `width=${Math.round(bounds.width)}`,
@@ -654,6 +896,22 @@ function openAudienceWindow(bounds) {
     win.resizeTo(Math.round(bounds.width), Math.round(bounds.height));
   } catch (err) { /* 部分环境禁止脚本移动窗口 */ }
   return win;
+}
+
+/* 通过后台在副屏创建 fullscreen 窗口（等同 F11，无标题栏与地址栏） */
+async function openAudienceNative(bounds) {
+  try {
+    const res = await chrome.runtime.sendMessage({
+      type: 'reveal:open-audience',
+      url: audiencePageUrl({ native: true }),
+      bounds,
+    });
+    if (!res || !res.ok) return null;
+    audienceWindowId = res.windowId;
+    return { native: true, windowId: res.windowId };
+  } catch (err) {
+    return null;
+  }
 }
 
 function ensureChannel() {
@@ -696,6 +954,13 @@ function syncAudience() {
 
 function closeAudience() {
   if (channel) channel.postMessage({ type: 'close' });
+  if (audienceWindowId != null && hasExtensionBridge()) {
+    try {
+      chrome.runtime.sendMessage({ type: 'reveal:close-audience', windowId: audienceWindowId })
+        .catch(() => {});
+    } catch (err) { /* ignore */ }
+  }
+  audienceWindowId = null;
   if (audienceWin && !audienceWin.closed) {
     try { audienceWin.close(); } catch (err) { /* ignore */ }
   }
@@ -761,8 +1026,14 @@ async function setSpeaker(on) {
       return;
     }
     speakerOn = true;
-    audienceWin = openAudienceWindow(bounds);
-    if (!audienceWin) {
+    /* 扩展环境优先用后台创建 fullscreen 窗口，等同 F11 无标题栏 */
+    let opened = null;
+    if (hasExtensionBridge()) opened = await openAudienceNative(bounds);
+    if (!opened) {
+      audienceWin = openAudienceWindow(bounds);
+      opened = audienceWin ? { native: false } : null;
+    }
+    if (!opened) {
       speakerOn = false;
       if (box) box.checked = false;
       toast('播放窗口未能打开，请检查浏览器是否拦截弹窗', 'err', 4200);
@@ -772,10 +1043,7 @@ async function setSpeaker(on) {
     if (box) box.checked = true;
     renderSpeakerSide();
     fitStage();
-    if (audienceWin) {
-      try { audienceWin.focus(); } catch (err) { /* ignore */ }
-      window.focus();
-    }
+    try { window.focus(); } catch (err) { /* ignore */ }
   } else {
     resetSpeaker();
     requestAnimationFrame(() => { if (open_) fitStage(); });
@@ -810,6 +1078,9 @@ export function openPresenter(fromId) {
   busy = false;
   notesOpen = false;
   linkOpen = false;
+  navigatedH = false;
+  navigatedV = false;
+  highlightNav = null;
   $('#presNotes')?.classList.add('hide');
   $('#presLink')?.classList.add('hide');
   ensureFrame({ reset: true });
@@ -821,6 +1092,7 @@ export function openPresenter(fromId) {
   fragsShown = 0;
   setFragmentsVisible(section, 0);
   updateBar();
+  updateControls();
   resetTiming();
 
   $('#presenter').classList.add('show');
@@ -858,6 +1130,15 @@ export function closePresenter() {
   currentRoot = null;
   currentStage = null;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+
+/* 方向键点击：左右跨组，上下在当前垂直组内（含 fragment） */
+function handleNav(nav) {
+  if (!open_ || busy) return;
+  if (nav === 'left') jumpGroup(-1);
+  else if (nav === 'right') jumpGroup(1);
+  else if (nav === 'up') stepSlide(-1);
+  else if (nav === 'down') stepSlide(1);
 }
 
 function handlePresentKey(key) {
@@ -917,6 +1198,8 @@ export function initPresenter() {
   presenter.addEventListener('click', (e) => {
     if (e.target.closest('.pres-bar') || e.target.closest('.pres-side') || e.target.closest('.pres-overlay')) return;
     if (notesOpen || linkOpen) return;
+    /* 点击画布内方向键时，事件会穿透 shadow DOM 到这里，需忽略 */
+    if (Date.now() - navGuardAt < 300) return;
     next();
   });
   window.addEventListener('resize', () => {
@@ -931,6 +1214,8 @@ export function initPresenter() {
 export async function bootAudience() {
   document.body.classList.add('audience-mode');
   document.title = 'Reveal 播放视图';
+  /* native=1 表示窗口本身已由后台切成 fullscreen（等同 F11），无需再请求文档全屏 */
+  const nativeMode = new URLSearchParams(location.search).get('native') === '1';
   await loadSlideAssets();
 
   const host = document.createElement('div');
@@ -938,11 +1223,42 @@ export async function bootAudience() {
   host.className = 'slide-frame audience-frame';
   document.body.appendChild(host);
 
+  /* 副屏播放页进入全屏；被浏览器拦截时改为点击画面进入 */
+  const enterFullscreen = async () => {
+    if (document.fullscreenElement) return true;
+    const el = document.documentElement;
+    try {
+      if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      return !!document.fullscreenElement;
+    } catch (err) {
+      return false;
+    }
+  };
+
+  /* 全屏被浏览器拦截时，提示点击画面进入全屏 */
+  const showFsHint = () => {
+    if ($('#audienceFsHint')) return;
+    const tip = document.createElement('div');
+    tip.id = 'audienceFsHint';
+    tip.className = 'audience-fs-hint';
+    tip.textContent = '点击画面进入全屏播放';
+    document.body.appendChild(tip);
+  };
+  const clearFsHint = () => {
+    const tip = $('#audienceFsHint');
+    if (tip) tip.remove();
+  };
+
   const fit = () => {
     const { width, height } = slideSize();
     const s = Math.min(window.innerWidth / width, window.innerHeight / height);
     host.style.transform = `translate(-50%, -50%) scale(${Math.max(0.05, s)})`;
   };
+  document.addEventListener('fullscreenchange', () => {
+    fit();
+    if (document.fullscreenElement) clearFsHint();
+  });
   window.addEventListener('resize', fit);
 
   const bus = new BroadcastChannel(CHANNEL_NAME);
@@ -999,11 +1315,30 @@ export async function bootAudience() {
     if (!['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', ' ', 'PageDown', 'PageUp',
       'Backspace', 'Enter', 'Escape', 'n', 'N'].includes(e.key)) return;
     e.preventDefault();
+    /* 首次按键时顺带补一次全屏，避免自动全屏被拦截后一直窗口化 */
+    if (!nativeMode && !document.fullscreenElement && e.key !== 'Escape') {
+      enterFullscreen().then((ok) => { if (ok) clearFsHint(); });
+    }
     bus.postMessage({ type: 'key', key: e.key });
   });
-  host.addEventListener('click', () => bus.postMessage({ type: 'key', key: ' ' }));
+  host.addEventListener('click', async () => {
+    /* 全屏被拦截时，首次点击画面先补一次全屏，不翻页 */
+    if (!nativeMode && !document.fullscreenElement) {
+      const ok = await enterFullscreen();
+      fit();
+      if (ok) { clearFsHint(); return; }
+    }
+    bus.postMessage({ type: 'key', key: ' ' });
+  });
   window.addEventListener('pagehide', () => bus.postMessage({ type: 'audience-closed' }));
 
   fit();
   bus.postMessage({ type: 'audience-ready' });
+  if (!nativeMode) {
+    /* 普通标签页场景：打开后立即尝试全屏投放到副屏 */
+    enterFullscreen().then((ok) => {
+      fit();
+      if (!ok) showFsHint();
+    });
+  }
 }

@@ -71,11 +71,29 @@ const EDITOR_CSS = `
 .cp-item .cp-meta { margin-left: auto; font-size: 10px; color: #8b94a5; }
 .empty-page {
   height: 100%; display: flex; align-items: center; justify-content: center;
-  border: 1px dashed #cfd8e6; border-radius: 10px;
-  color: #9aa6b8; font-size: 12px; background: #fafbfd;
+  border: 1.5px dashed #cfd8e6; border-radius: 12px;
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgba(31,111,235,.05), rgba(250,251,253,0) 60%),
+    #fafbfd;
+  color: #9aa6b8; font-size: 12px; text-align: center; padding: 24px;
+  pointer-events: none;
 }
+.ep-inner { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.ep-icon { color: #b7c2d4; margin-bottom: 2px; }
+.ep-title { font-size: 22px; font-weight: 700; color: #7a869c; letter-spacing: .04em; }
+.ep-hint { font-size: 13px; color: #5b6678; display: flex; align-items: center; gap: 6px; }
+.ep-hint kbd {
+  font-family: "Cascadia Code", Consolas, monospace; font-size: 11px; color: #33415c;
+  background: #fff; border: 1px solid #d3dbe8; border-bottom-width: 2px; border-radius: 6px;
+  padding: 1px 7px; line-height: 1.5;
+}
+.ep-sub { font-size: 11px; color: #a6b1c2; line-height: 1.7; }
 .is-selected { outline: 2px solid #1f6feb !important; outline-offset: 2px; }
 .is-hover { outline: 1px dashed rgba(31,111,235,.6) !important; outline-offset: 2px; }
+/* 编辑画布禁止原生文字拖选，仅双击进入文字编辑后可选中文字 */
+.reveal.editing .slide-stage { user-select: none; -webkit-user-select: none; }
+.reveal.editing .slide-stage [contenteditable="true"],
+.reveal.editing .slide-stage [contenteditable="true"] * { user-select: text; -webkit-user-select: text; }
 [contenteditable="true"] {
   outline: 2px solid #1f6feb !important;
   outline-offset: 2px;
@@ -138,7 +156,7 @@ function containerHtml(page) {
     </div>`).join('');
   return `<div class="container-page">
     <div>
-      <span class="cp-tag">垂直分组</span>
+      <span class="cp-tag">分组</span>
       <h2 class="cp-title">${esc(page.title)}</h2>
       <p class="cp-sub">这一页不直接展示内容，演示时按顺序进入 ${kids.length} 个垂直子页</p>
     </div>
@@ -149,7 +167,18 @@ function containerHtml(page) {
 export function pageInnerHtml(page) {
   if (!page) return '';
   if (page.type === 'container') return containerHtml(page);
-  return page.content || '<div class="empty-page">空白页 · 双击可输入</div>';
+  return page.content || `<div class="empty-page">
+    <div class="ep-inner">
+      <svg class="ep-icon" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="5" y="4" width="14" height="17" rx="2"/>
+        <path d="M9 4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1H9V4z"/>
+        <path d="M9 11h6M9 15h4"/>
+      </svg>
+      <div class="ep-title">空白页面</div>
+      <div class="ep-hint">按 <kbd>Ctrl</kbd><span>+</span><kbd>V</kbd> 粘贴文本 / Markdown 内容</div>
+      <div class="ep-sub">支持标题 · 加粗斜体 · 列表 · 引用 · 链接图片 · 代码块 · 表格<br>粘贴后内容将在页面中居中排布</div>
+    </div>
+  </div>`;
 }
 
 const RESERVED_PAGE_ATTRS = new Set(['id', 'class', 'data-title']);

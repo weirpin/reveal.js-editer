@@ -6,6 +6,14 @@ import { apiType, originPattern, modelsEndpoint, testModel, listModels } from '.
 const STORE_KEY = 'modelConfigs';
 const LOCAL_KEY = 'reveal.modelConfigs';
 const MAX_MODELS = 15;
+const PROMPT_KEY = 'refactorPrompts';
+const PROMPT_LOCAL_KEY = 'reveal.refactorPrompts';
+
+const DEFAULT_PROMPT_TEXT = '优化这一页的信息结构与视觉层次：要点更精炼、层级更清晰，必要时改为两栏或加入对比表格。';
+
+const DEFAULT_PROMPTS = [
+  { id: 'pm-default', name: '标准重构', text: DEFAULT_PROMPT_TEXT },
+];
 
 const TYPES = [
   ['auto', '自动识别'],
@@ -39,10 +47,12 @@ const DEFAULT_CONFIGS = [
 ];
 
 let configs = [];
+let prompts = [];
 let editingId = null;
 let modelsDlgCfgId = null;
 let loaded = false;
 let writing = false;
+let promptWriting = false;
 
 /* ---------------- 存储 ---------------- */
 
@@ -150,9 +160,12 @@ export async function loadConfigs() {
   if (loaded) return configs;
   const stored = await readStore();
   configs = normalize(stored);
+  const storedPrompts = await readPromptStore();
+  prompts = normalizePromptList(storedPrompts);
   loaded = true;
   await syncAuthorization();
   if (!stored) await writeStore();
+  if (!storedPrompts) await writePromptStore();
   return configs;
 }
 
@@ -185,6 +198,78 @@ export function getGreenModels() {
     });
   });
   return out;
+}
+
+/* ---------------- 重构提示词 ---------------- */
+
+function normalizePromptList(list) {
+  const source = Array.isArray(list) ? list : [];
+  const out = source
+    .filter((p) => p && typeof p === 'object')
+    .map((p, i) => ({
+      id: String(p.id || `pm-${i + 1}`),
+      name: String(p.name || `提示词 ${i + 1}`).trim() || `提示词 ${i + 1}`,
+      text: String(p.text || ''),
+    }));
+  return out.length ? out : clone(DEFAULT_PROMPTS);
+}
+
+function promptLocalKeyForWrite() {
+  return hasLocalStorage();
+}
+
+async function readPromptStore() {
+  if (!hasStorage()) {
+    try {
+      const raw = localStorage.getItem(PROMPT_LOCAL_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (err) {
+      return null;
+    }
+  }
+  try {
+    const data = await chrome.storage.local.get(PROMPT_KEY);
+    return data && data[PROMPT_KEY] ? data[PROMPT_KEY] : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+async function writePromptStore() {
+  if (!hasStorage()) {
+    if (promptLocalKeyForWrite()) {
+      try { localStorage.setItem(PROMPT_LOCAL_KEY, JSON.stringify(prompts)); } catch (err) { /* ignore */ }
+    }
+    return;
+  }
+  promptWriting = true;
+  try {
+    await chrome.storage.local.set({ [PROMPT_KEY]: prompts });
+  } catch (err) {
+    console.error(err);
+  } finally {
+    setTimeout(() => { promptWriting = false; }, 0);
+  }
+}
+
+const ACTIVE_PROMPT_KEY = 'reveal.activePromptId';
+
+export function getActivePromptId() {
+  let saved = '';
+  try { saved = localStorage.getItem(ACTIVE_PROMPT_KEY) || ''; } catch (err) { saved = ''; }
+  if (prompts.some((p) => p.id === saved)) return saved;
+  return prompts[0] ? prompts[0].id : '';
+}
+
+export function setActivePromptId(id) {
+  if (!prompts.some((p) => p.id === id)) return false;
+  try { localStorage.setItem(ACTIVE_PROMPT_KEY, id); } catch (err) { /* ignore */ }
+  return true;
+}
+
+export function activePrompt() {
+  const id = getActivePromptId();
+  return prompts.find((p) => p.id === id) || prompts[0] || null;
 }
 
 function sortedConfigs() {
@@ -289,6 +374,118 @@ function cfgCardHtml(cfg) {
   </section>`;
 }
 
+function promptCardHtml(p) {
+  const active = getActivePromptId() === p.id;
+  return `<section class="cfg-card prompt-card ${active ? 'active' : ''}" data-prompt="${esc(p.id)}">
+    <div class="cfg-head">
+      <div class="cfg-title"><input data-prompt-field="name" value="${esc(p.name)}" aria-label="提示词名称"></div>
+      <div class="cfg-badges">
+        ${active ? '<span class="cfg-badge ok">当前使用</span>' : ''}
+        <span class="cfg-badge">${p.text.length} 字</span>
+      </div>
+      <div class="cfg-actions">
+        ${active
+          ? '<button class="mini-btn" disabled>使用中</button>'
+          : '<button class="mini-btn primary" data-prompt-active>设为当前</button>'}
+        <button class="mini-btn danger" data-prompt-del ${prompts.length <= 1 ? 'disabled' : ''}>删除</button>
+      </div>
+    </div>
+    <div class="cfg-body">
+      <textarea class="prompt-text" data-prompt-field="text" rows="4" spellcheck="false" placeholder="描述如何重构当前页，例如：改为两栏布局、要点更精炼、加一个对比表格…">${esc(p.text)}</textarea>
+    </div>
+  </section>`;
+}
+
+function renderPrompts() {
+  const root = $('#optPrompts');
+  if (!root) return;
+  const active = activePrompt();
+  root.innerHTML = `<div class="opt-sec-head">
+      <strong>重构提示词</strong>
+      <span>${prompts.length} 条 · 源码面板「重构此页」自动调用当前使用的一条</span>
+      <div class="grow"></div>
+      <button class="btn ghost" data-prompt-add>${icon('plus', 'sm')}新增提示词</button>
+    </div>
+    <div class="opt-cards">${prompts.map(promptCardHtml).join('')}</div>
+    <div class="opt-sec-note">${icon('info', 'sm')} 当前使用：${esc(active ? active.name : '—')}</div>`;
+  bindPrompts(root);
+}
+
+function bindPrompts(root) {
+  root.onclick = (e) => {
+    if (e.target.closest('[data-prompt-add]')) {
+      addPrompt();
+      return;
+    }
+    const card = e.target.closest('[data-prompt]');
+    if (!card) return;
+    const id = card.getAttribute('data-prompt');
+    if (e.target.closest('[data-prompt-active]')) {
+      if (setActivePromptId(id)) {
+        persistPrompts();
+        renderPrompts();
+        toast('已切换当前使用的提示词');
+      }
+      return;
+    }
+    if (e.target.closest('[data-prompt-del]')) {
+      if (prompts.length <= 1) {
+        toast('至少保留一条提示词', 'err');
+        return;
+      }
+      const target = prompts.find((p) => p.id === id);
+      if (!confirm(`删除提示词「${target ? target.name : id}」？`)) return;
+      prompts = prompts.filter((p) => p.id !== id);
+      if (getActivePromptId() === id) setActivePromptId(prompts[0].id);
+      persistPrompts();
+      renderPrompts();
+      toast('提示词已删除');
+    }
+  };
+
+  root.onchange = (e) => {
+    const field = e.target.getAttribute('data-prompt-field');
+    const card = e.target.closest('[data-prompt]');
+    if (!field || !card) return;
+    const p = prompts.find((x) => x.id === card.getAttribute('data-prompt'));
+    if (!p) return;
+    if (field === 'name') {
+      const v = e.target.value.trim();
+      if (!v) {
+        toast('提示词名称不能为空', 'err');
+        renderPrompts();
+        return;
+      }
+      p.name = v;
+      persistPrompts();
+      renderPrompts();
+      return;
+    }
+    p.text = e.target.value;
+    /* 正文只落盘不重绘，避免打断连续输入 */
+    persistPrompts();
+    const badge = card.querySelector('.cfg-badges .cfg-badge:last-child');
+    if (badge) badge.textContent = `${p.text.length} 字`;
+  };
+}
+
+async function persistPrompts() {
+  await writePromptStore();
+  window.dispatchEvent(new CustomEvent('reveal:prompts'));
+}
+
+function addPrompt() {
+  let seq = prompts.length + 1;
+  let name = `提示词 ${seq}`;
+  while (prompts.some((p) => p.name === name)) name = `提示词 ${++seq}`;
+  const item = { id: `pm-${Date.now()}`, name, text: DEFAULT_PROMPT_TEXT };
+  prompts.push(item);
+  setActivePromptId(item.id);
+  persistPrompts();
+  renderPrompts();
+  toast('已新增提示词');
+}
+
 export function renderOptions() {
   const root = $('#optCards');
   if (!root) return;
@@ -297,6 +494,7 @@ export function renderOptions() {
   const summary = $('#optSummary');
   if (summary) summary.textContent = `${list.length} 个配置 · ${modelCount} 个模型 ID`;
   root.innerHTML = list.map(cfgCardHtml).join('');
+  renderPrompts();
   bindOptions();
 }
 
@@ -629,7 +827,13 @@ export function initSettings() {
 
   if (hasStorage() && chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener((changes, area) => {
-      if (writing || area !== 'local' || !changes[STORE_KEY]) return;
+      if (area !== 'local') return;
+      if (!promptWriting && changes[PROMPT_KEY]) {
+        prompts = normalizePromptList(changes[PROMPT_KEY].newValue);
+        renderPrompts();
+        window.dispatchEvent(new CustomEvent('reveal:prompts'));
+      }
+      if (writing || !changes[STORE_KEY]) return;
       configs = normalize(changes[STORE_KEY].newValue);
       renderOptions();
       window.dispatchEvent(new CustomEvent('reveal:configs'));

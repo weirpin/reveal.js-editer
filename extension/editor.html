@@ -48,6 +48,7 @@
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18 16l.9 2.1L21 19l-2.1.9L18 22l-.9-2.1L15 19l2.1-.9z"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6"/><path d="M20 5v6h-6"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3h6l-1 5 3 3v3H7v-3l3-3z"/><path d="M12 14v7"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M4.2 7.5l1.9 1.1M17.9 15.4l1.9 1.1M4.2 16.5l1.9-1.1M17.9 8.6l1.9-1.1"/></symbol>
   </defs>
 </svg>
 
@@ -70,6 +71,9 @@
     </div>
     <div class="crumbs" id="crumbs"></div>
     <div class="app-actions">
+      <button class="btn ghost" id="newFileBtn" title="新建演示文件">
+        <svg class="icon sm"><use href="#i-plus"/></svg>新建
+      </button>
       <button class="btn ghost" id="openFileBtn" title="打开本地 HTML 演示文件">
         <svg class="icon sm"><use href="#i-folder"/></svg>打开文件
       </button>
@@ -143,6 +147,10 @@
         <button class="icon-btn" id="redoBtn" title="重做 (Ctrl+Shift+Z)" disabled>
           <svg class="icon"><use href="#i-redo"/></svg>
         </button>
+        <span class="vline"></span>
+        <button class="ai-run-btn" id="aiRun" disabled>
+          <svg class="icon sm"><use href="#i-spark"/></svg><span id="aiRunLabel">重构此页</span>
+        </button>
       </div>
     </div>
     <div class="fmt-pop hidden" id="fmtPop">
@@ -165,27 +173,19 @@
           <button data-side="notes">备注</button>
         </div>
         <div class="outline-tools" id="outlineTools">
-          <button class="icon-btn sm" id="collapseBtn" title="折叠全部">
-            <svg class="icon sm"><use href="#i-chevron"/></svg>
-          </button>
           <button class="icon-btn sm" id="addPageBtn" title="新增页面">
             <svg class="icon sm"><use href="#i-plus"/></svg>
           </button>
         </div>
       </div>
       <div class="outline" id="outlinePane">
-        <div class="outline-hint">拖动卡片边缘排序 · 拖到卡片中间变为垂直子页</div>
+        <div class="outline-hint">拖动卡片边缘排序 · 拖到卡片中间变为垂直子页 · 按住 Ctrl 点击可多选页面</div>
         <div class="tree" id="tree"></div>
         <div class="tree-drop" id="treeDrop">拖到此处 → 追加为顶层页</div>
       </div>
       <div class="pagesource-pane" id="panePageSource"></div>
       <div class="control-pane" id="paneControl"></div>
       <div class="notes-pane" id="paneNotes">
-        <div class="notes-head">
-          <svg class="icon sm"><use href="#i-file"/></svg>
-          <strong>演讲备注</strong>
-          <span class="notes-page mono" id="notesPage">—</span>
-        </div>
         <textarea class="notes-area" id="notesArea" spellcheck="false" placeholder="输入本页演讲备注…"></textarea>
         <div class="notes-foot">每页独立保存 · 演示时在演讲视图显示</div>
       </div>
@@ -193,10 +193,29 @@
     <div class="side-resizer" id="sideResizer" title="拖动调整宽度 · 双击恢复默认"></div>
 
     <section class="canvas-col">
+      <div class="lp-bar" id="lpBar">
+        <div class="lp-head" id="lpHead" role="button" tabindex="0" title="点击输入本次重构的局部修订要求">
+          <svg class="icon sm lp-ic"><use href="#i-spark"/></svg>
+          <span class="lp-name">局部修订</span>
+          <span class="lp-text" id="lpText">点击输入本次局部修订要求（可选）</span>
+          <span class="lp-tag" id="lpTag">叠加：—</span>
+          <button class="lp-clear" id="lpClear" title="清空局部提示词" aria-label="清空局部提示词" hidden>
+            <svg class="icon sm"><use href="#i-x"/></svg>
+          </button>
+        </div>
+        <div class="lp-body" id="lpBody">
+          <textarea class="lp-input" id="lpInput" spellcheck="false" placeholder="输入本次局部修订要求，例如：只把标题改大，其他内容不动…"></textarea>
+          <div class="lp-foot">
+            <span class="lp-hint">与系统提示词拼接后发给模型 · 冲突时以本次局部修订为准 · 切换页面自动清空</span>
+            <span class="lp-count" id="lpCount">0 / 2000</span>
+          </div>
+        </div>
+      </div>
       <div class="canvas-wrap" id="canvasWrap">
         <div class="canvas-stage" id="canvasStage">
           <div class="slide-frame" id="slideFrame"></div>
         </div>
+        <div class="multi-preview" id="multiPreview"></div>
 
         <div class="sel-toolbar" id="selToolbar">
           <button class="st-handle" id="dragElBtn" title="按住拖动组件">
@@ -224,6 +243,13 @@
 
         <div class="align-guide-x" id="guideX"></div>
         <div class="align-guide-y" id="guideY"></div>
+        <div class="sel-box" id="selBox">
+          <i class="sb-handle" data-h="nw"></i><i class="sb-handle" data-h="n"></i><i class="sb-handle" data-h="ne"></i>
+          <i class="sb-handle" data-h="w"></i><i class="sb-handle" data-h="e"></i>
+          <i class="sb-handle" data-h="sw"></i><i class="sb-handle" data-h="s"></i><i class="sb-handle" data-h="se"></i>
+          <span class="sb-size" id="selBoxSize"></span>
+        </div>
+        <div class="marquee" id="marquee"></div>
         <div class="canvas-empty" id="canvasEmpty">
           <svg class="icon"><use href="#i-info"/></svg>
           <span>打开文件后，点击画布中的元素开始编辑</span>
@@ -231,7 +257,7 @@
       </div>
 
       <div class="canvas-foot">
-        <span class="canvas-hint">双击编辑 · 方向键翻页 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销</span>
+        <span class="canvas-hint">双击编辑 · <kbd>Shift</kbd>+点击 多选 · 空白拖动框选 · <kbd>Alt</kbd> 框选仅包含 · 方向键翻页 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销</span>
         <div class="canvas-status">
           <span class="status-item" id="statusPages">—</span>
           <span class="status-item" id="statusTheme">主题 —</span>
@@ -285,6 +311,7 @@
       标题不可重复且卡片按标题升序排列；每个配置最多 15 条模型 ID（允许重复）；至少保留 1 个配置与 1 条模型 ID。
     </div>
     <div class="opt-cards" id="optCards"></div>
+    <section class="opt-prompts" id="optPrompts"></section>
   </section>
 
 </div>
@@ -312,25 +339,28 @@
   </div>
 </div>
 
-<!-- ============ 模型重构预览弹窗 ============ -->
+<!-- ============ 模型重构预览弹窗（多模型对比） ============ -->
 <div class="overlay" id="dlgAi">
   <div class="dialog dlg-ai">
     <div class="dlg-head">
       <div>
         <h3>AI 重构预览</h3>
-        <p id="aiSub">预览渲染结果 · 应用后写入当前页并可撤销</p>
+        <p id="aiSub">多模型并发生成 · 切换标签对比，满意的那份点「应用到画布」</p>
       </div>
       <button class="icon-btn" data-close="dlgAi"><svg class="icon"><use href="#i-x"/></svg></button>
     </div>
+    <div class="ai-tabs" id="aiTabs"></div>
     <div class="ai-preview" id="aiPreview">
       <div class="ai-stage" id="aiStage">
         <div class="slide-frame" id="aiPreviewFrame"></div>
       </div>
+      <div class="ai-state" id="aiState"></div>
     </div>
     <div class="dlg-foot">
       <span class="models-note" id="aiModelNote">—</span>
       <div class="grow"></div>
-      <button class="btn ghost" id="aiCancel">放弃</button>
+      <button class="btn ghost" id="aiRetry" hidden>重试此模型</button>
+      <button class="btn ghost" id="aiCancel">放弃全部</button>
       <button class="btn primary" id="aiApply">应用到画布</button>
     </div>
   </div>

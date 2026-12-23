@@ -163,10 +163,16 @@ function detectKind(el) {
   return 'default';
 }
 
+const TITLE_SELECTOR = '.slide-title, .quote-big, h1, h2, h3, h4';
+
+function cleanTitle(raw) {
+  return String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+}
+
 function headingTitle(el) {
-  const el2 = el.querySelector('.slide-title, .quote-big, h1, h2, h3, h4');
+  const el2 = el.querySelector(TITLE_SELECTOR);
   if (!el2) return '';
-  return (el2.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+  return cleanTitle(el2.textContent);
 }
 
 function sectionRangeInfo(text, scan) {
@@ -325,7 +331,7 @@ export function parseDeck(text, fallbackTitle = '未命名演示') {
         page.kind = 'container';
         const scansForChildren = sc ? directSectionScans(scans, sc) : [];
         page.children = parsePages(childEls, scansForChildren, depth + 1);
-        page.title = page.title || (depth === 0 ? '垂直分组' : '分组');
+        page.title = page.title || '分组';
       }
 
       if (page.type !== 'container') {
@@ -392,9 +398,24 @@ export function parseSectionFragment(fragment) {
 
   return {
     id: el.getAttribute('id') || '',
+    dataTitle: (el.getAttribute('data-title') || '').trim(),
     classes: el.getAttribute('class') || '',
     attrs: sectionAttrList(el),
     notes: notesEl ? normalizeTextBlock(notesEl.textContent) : '',
     content: clone.innerHTML.trim(),
   };
+}
+
+/* 重构结果的大纲标题：优先内容中第一个标题元素，其次 section 的 data-title，清洗并截断 30 字 */
+export function fragmentTitle(frag) {
+  if (!frag) return '';
+  const html = String(frag.content || '');
+  if (html) {
+    const doc = new DOMParser().parseFromString(`<div id="__title_host">${html}</div>`, 'text/html');
+    const host = doc.getElementById('__title_host');
+    const hit = host && host.querySelector(TITLE_SELECTOR);
+    const fromHeading = hit ? cleanTitle(hit.textContent) : '';
+    if (fromHeading) return fromHeading;
+  }
+  return cleanTitle(frag.dataTitle || '');
 }

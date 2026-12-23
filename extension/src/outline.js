@@ -2,38 +2,32 @@
 
 import { $, $$, esc, icon } from './util.js';
 import {
-  state, allPages, findPage,
+  state, findPage,
   setCurrent, renamePage, addPage, duplicatePage, deletePage,
-  movePage, appendToRoot,
+  movePage, appendToRoot, toggleMultiSelect,
 } from './store.js';
 import { flushCanvas } from './canvas.js';
 
-const collapsed = new Set();
 let dragId = null;
 
 function rowHtml(page, index, depth) {
   const isContainer = page.type === 'container' && (page.children || []).length > 0;
-  const isCollapsed = collapsed.has(page.id);
   const active = state.currentId === page.id ? ' active' : '';
-  const childCount = (page.children || []).length;
+  const multi = state.selectedIds.includes(page.id) ? ' multi' : '';
 
   return `
   <div class="tree-group" data-group="${esc(page.id)}">
-    <div class="page-row${active}" draggable="true" data-id="${esc(page.id)}" data-depth="${depth}">
-      ${isContainer
-        ? `<button class="row-toggle" data-toggle="${esc(page.id)}" title="展开/折叠">${icon(isCollapsed ? 'chevron-right' : 'chevron', 'sm')}</button>`
-        : ''}
+    <div class="page-row${active}${multi}" draggable="true" data-id="${esc(page.id)}" data-depth="${depth}">
       <div class="page-main">
         <div class="page-title" title="${esc(page.title)}"><span class="page-index">${index}</span>${esc(page.title)}</div>
       </div>
-      ${childCount ? `<span class="page-count" title="${childCount} 个子页">${childCount}</span>` : ''}
       <div class="row-actions">
         <button data-act="child" title="新增垂直子页">${icon('plus', 'sm')}</button>
         <button data-act="dup" title="复制页面">${icon('copy', 'sm')}</button>
         <button data-act="del" class="del" title="删除页面">${icon('trash', 'sm')}</button>
       </div>
     </div>
-    ${isContainer && !isCollapsed
+    ${isContainer
       ? `<div class="children">${page.children.map((c, i) => rowHtml(c, `${index}.${i + 1}`, depth + 1)).join('')}</div>`
       : ''}
   </div>`;
@@ -51,7 +45,9 @@ export function renderOutline() {
 /* 仅切换选中高亮，避免整树重建打断双击重命名 */
 export function markActivePage() {
   $$('.page-row').forEach((row) => {
-    row.classList.toggle('active', row.getAttribute('data-id') === state.currentId);
+    const id = row.getAttribute('data-id');
+    row.classList.toggle('active', id === state.currentId);
+    row.classList.toggle('multi', state.selectedIds.includes(id));
   });
 }
 
@@ -76,15 +72,6 @@ export function initOutline() {
 
   tree.addEventListener('click', (e) => {
     flushCanvas();
-    const toggle = e.target.closest('[data-toggle]');
-    if (toggle) {
-      const id = toggle.getAttribute('data-toggle');
-      if (collapsed.has(id)) collapsed.delete(id);
-      else collapsed.add(id);
-      renderOutline();
-      return;
-    }
-
     const actionBtn = e.target.closest('[data-act]');
     if (actionBtn) {
       const row = actionBtn.closest('.page-row');
@@ -100,7 +87,21 @@ export function initOutline() {
     }
 
     const row = e.target.closest('.page-row');
-    if (row) setCurrent(row.getAttribute('data-id'));
+    if (!row) return;
+    const id = row.getAttribute('data-id');
+    /* 按住 Ctrl 多选内容页；分组行不参与多选 */
+    if (e.ctrlKey || e.metaKey) {
+      const page = findPage(id);
+      if (page && page.type !== 'container') toggleMultiSelect(id);
+      return;
+    }
+    /* 分组行不承载内容，选中时落到它的第一个子页 */
+    const page = findPage(id);
+    if (page && page.type === 'container' && (page.children || []).length) {
+      setCurrent(page.children[0].id);
+      return;
+    }
+    setCurrent(id);
   });
 
   tree.addEventListener('dblclick', (e) => {
@@ -193,19 +194,6 @@ export function initOutline() {
       const movingId = dragId;
       dragId = null;
       if (movingId) appendToRoot(movingId);
-    });
-  }
-
-  const collapseBtn = $('#collapseBtn');
-  if (collapseBtn) {
-    collapseBtn.addEventListener('click', () => {
-      const containers = allPages().filter((p) => p.type === 'container' && (p.children || []).length);
-      const allCollapsed = containers.every((p) => collapsed.has(p.id));
-      containers.forEach((p) => {
-        if (allCollapsed) collapsed.delete(p.id);
-        else collapsed.add(p.id);
-      });
-      renderOutline();
     });
   }
 }

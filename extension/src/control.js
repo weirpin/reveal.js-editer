@@ -5,7 +5,7 @@ import {
   state, hasFile, currentPage, pushUndo, rebuildIndex, emit,
 } from './store.js';
 import {
-  selectedElement, applyRevealClass, syncCurrent, refreshPagePreview,
+  selectedElement, selectedElements, applyRevealClass, syncCurrent, refreshPagePreview,
   FRAGMENT_ANIMS, applyFragmentAnimation, themeColors, themeBaseColor,
 } from './canvas.js';
 import {
@@ -328,11 +328,15 @@ function chipState(cfg) {
     if (!page) return 'disabled';
     return pageAttrValue(page, cfg.name) !== null ? 'on' : 'off';
   }
-  const el = selectedElement();
-  if (!el) return 'disabled';
-  if (cfg.kind === 'class') return el.classList.contains(cfg.name) ? 'on' : 'off';
-  const target = resolveTarget(el, cfg.name);
-  return target && target.hasAttribute(cfg.name) ? 'on' : 'off';
+  const list = liveSelection();
+  if (!list.length) return 'disabled';
+  if (cfg.kind === 'class') {
+    const st = classState(cfg.name);
+    return st.on ? 'on' : st.mixed ? 'mixed' : 'off';
+  }
+  const set = attrValues(cfg.name).filter((v) => v !== null).length;
+  if (set === list.length) return 'on';
+  return set > 0 ? 'mixed' : 'off';
 }
 
 function chipLabel(cfg) {
@@ -353,7 +357,7 @@ export function renderChips() {
     const title = c.kind === 'class'
       ? `${label}（${c.name}）· 类名，作用于选中元素`
       : `${label}（${c.name}）· ${c.scope === 'page' ? '页面属性' : '元素属性'}`;
-    return `<button class="chip ${s === 'on' ? 'on' : ''} ${s === 'disabled' ? 'disabled' : ''}"
+    return `<button class="chip ${s === 'on' ? 'on' : ''} ${s === 'mixed' ? 'mixed' : ''} ${s === 'disabled' ? 'disabled' : ''}"
       data-chip="${i}" ${c.kind === 'class' ? `data-cls="${esc(c.name)}"` : ''}
       data-scope="${c.scope}" title="${esc(title)}">
       <span class="chip-txt">${esc(label)}</span>
@@ -369,6 +373,7 @@ function renderChipsState() {
     if (!cfg) return;
     const s = chipState(cfg);
     chip.classList.toggle('on', s === 'on');
+    chip.classList.toggle('mixed', s === 'mixed');
     chip.classList.toggle('disabled', s === 'disabled');
   });
 }
@@ -388,6 +393,42 @@ function pageAttrValue(page, name) {
   if (!page) return null;
   const hit = (page.attrs || []).find((a) => a.name === name);
   return hit ? hit.value : null;
+}
+
+/* ---------------- 多选取值 ---------------- */
+
+function liveSelection() {
+  return selectedElements().filter((el) => el.isConnected);
+}
+
+/* 所有选中元素在同一属性上的值；值不一致时视为多值 */
+function attrValues(name) {
+  return liveSelection().map((el) => {
+    const target = resolveTarget(el, name);
+    return target && target.hasAttribute(name) ? target.getAttribute(name) : null;
+  });
+}
+
+function commonValue(values) {
+  if (!values.length) return { value: null, mixed: false };
+  const first = values[0];
+  const mixed = values.some((v) => v !== first);
+  return { value: mixed ? null : first, mixed };
+}
+
+function elAttrState(name) {
+  return commonValue(attrValues(name));
+}
+
+function classState(name) {
+  const list = liveSelection();
+  if (!list.length) return { on: false, mixed: false, disabled: true };
+  const count = list.filter((el) => el.classList.contains(name)).length;
+  return {
+    on: count === list.length,
+    mixed: count > 0 && count < list.length,
+    disabled: false,
+  };
 }
 
 function pageAttrsMap(page) {
@@ -421,13 +462,23 @@ function writePageAttr(page, name, value) {
   writePageAttrs(page, [[name, value]]);
 }
 
-function writeElAttr(el, name, value) {
+function applyAttr(el, name, value) {
   if (!el) return;
+  if (value === null) el.removeAttribute(name);
+  else el.setAttribute(name, value === '' ? '' : String(value));
+}
+
+/* 元素级写入：一次撤销，同时作用于全部选中元素 */
+function writeElAttr(el, name, value) {
+  const list = liveSelection();
+  const targets = list.length
+    ? list.map((node) => resolveTarget(node, name)).filter(Boolean)
+    : [el].filter(Boolean);
+  if (!targets.length) return;
   pushUndo();
   internalWrite = true;
   try {
-    if (value === null) el.removeAttribute(name);
-    else el.setAttribute(name, value === '' ? '' : String(value));
+    targets.forEach((target) => applyAttr(target, name, value));
     syncCurrent();
     if (name === 'data-line-numbers' || name === 'data-trim') refreshPagePreview();
     emit('selection');
@@ -459,8 +510,13 @@ function togglePageAttr(page, name) {
 function toggleElAttr(el, name) {
   const def = DEF.get(name);
   const target = resolveTarget(el, name);
-  if (!target) return;
-  if (target.hasAttribute(name)) {
+  const list = liveSelection();
+  const setCount = list.filter((node) => {
+    const t = resolveTarget(node, name);
+    return t && t.hasAttribute(name);
+  }).length;
+  /* 已全部设置时统一移除，否则统一启用 */
+  if (list.length && setCount === list.length) {
     writeElAttr(target, name, null);
     return;
   }
@@ -477,7 +533,7 @@ function activateChip(cfg) {
   }
   if (cfg.scope === 'el' || cfg.kind === 'class') {
     const el = selectedElement();
-    if (!el) {
+    if (!el && !liveSelection().length) {
       toast('先在画布中选中一个元素，再使用该标记', 'err');
       return;
     }
@@ -523,11 +579,14 @@ function resetChips() {
 /* ---------------- 面板渲染 ---------------- */
 
 function signature(page, el) {
-  const elSig = el ? {
-    tag: el.tagName,
-    cls: Array.from(el.classList).filter((c) => c !== 'is-selected' && c !== 'is-hover').sort(),
-    attrs: Array.from(el.attributes).map((a) => [a.name, a.value]).sort((a, b) => (a[0] < b[0] ? -1 : 1)),
-  } : null;
+  const els = liveSelection();
+  const elSig = els.length
+    ? els.map((node) => ({
+      tag: node.tagName,
+      cls: Array.from(node.classList).filter((c) => c !== 'is-selected' && c !== 'is-hover').sort(),
+      attrs: Array.from(node.attributes).map((a) => [a.name, a.value]).sort((a, b) => (a[0] < b[0] ? -1 : 1)),
+    }))
+    : (el ? [{ tag: el.tagName }] : null);
   return JSON.stringify({
     id: state.currentId,
     title: page.title,
@@ -537,17 +596,15 @@ function signature(page, el) {
   });
 }
 
-function itemValue(item, ctx) {
-  if (item.scope === 'page') return pageAttrValue(ctx.page, item.name);
-  const el = resolveTarget(ctx.el, item.name);
-  return el && el.hasAttribute(item.name) ? el.getAttribute(item.name) : null;
+/* 元素级项的多选状态：值为 null 且 mixed 为 true 表示选中元素取值不一致 */
+function itemState(item, ctx) {
+  if (item.scope === 'page') return { value: pageAttrValue(ctx.page, item.name), mixed: false };
+  return elAttrState(item.name);
 }
 
 function rowValue(scope, name) {
   if (scope === 'page') return pageAttrValue(currentPage(), name);
-  const el = selectedElement();
-  const target = resolveTarget(el, name);
-  return target && target.hasAttribute(name) ? target.getAttribute(name) : null;
+  return elAttrState(name).value;
 }
 
 function normOpts(list) {
@@ -558,16 +615,19 @@ function normOpts(list) {
   });
 }
 
-function litRow(row, value) {
+function litRow(row, value, mixed = false) {
   if (!row) return;
   const on = value !== null;
   row.classList.toggle('on', on);
+  row.classList.toggle('mixed', !!mixed && !on);
   const stateEl = row.querySelector('.ctl-state');
   if (stateEl && !/需/.test(stateEl.textContent)) {
     const isBool = row.classList.contains('bool');
-    stateEl.textContent = on
-      ? (isBool ? '已启用' : '已设置')
-      : (isBool ? '未启用' : '未设置');
+    stateEl.textContent = mixed && !on
+      ? '多值'
+      : on
+        ? (isBool ? '已启用' : '已设置')
+        : (isBool ? '未启用' : '未设置');
   }
   const remove = row.querySelector('[data-remove]');
   if (remove) remove.disabled = !on;
@@ -613,6 +673,12 @@ function boolHtml(value, disabled) {
   return `<div class="ctl-opts"><button class="ctl-opt ${on ? 'on' : ''}" data-bool ${disabled ? 'disabled' : ''}>启用</button></div>`;
 }
 
+function mixedHint(mixed) {
+  return mixed
+    ? '<div class="ctl-g-hint">选中元素取值不一致 · 任意操作会统一写入全部元素</div>'
+    : '';
+}
+
 function lineNumbersHtml(item, value, disabled) {
   const raw = value === null ? '' : String(value);
   let mode = 'off';
@@ -649,17 +715,18 @@ function lineNumbersHtml(item, value, disabled) {
   </div>`;
 }
 
-function itemInput(item, value, disabled) {
-  if (item.type === 'bool') return boolHtml(value, disabled);
-  if (item.type === 'options') return optGrid(item, value, disabled);
-  if (item.type === 'slider') return sliderHtml(item, value, disabled);
-  if (item.type === 'linenumbers') return lineNumbersHtml(item, value, disabled);
+function itemInput(item, value, disabled, mixed = false) {
+  if (item.type === 'bool') return boolHtml(value, disabled) + mixedHint(mixed);
+  if (item.type === 'options') return optGrid(item, value, disabled) + mixedHint(mixed);
+  if (item.type === 'slider') return sliderHtml(item, value, disabled) + mixedHint(mixed);
+  if (item.type === 'linenumbers') return lineNumbersHtml(item, value, disabled) + mixedHint(mixed);
   const dis = disabled ? ' disabled' : '';
   const quick = item.list
     ? `<div class="ctl-quick">${item.list.map((v) => `<button data-quick="${esc(v)}">${esc(v)}</button>`).join('')}</div>`
     : '';
+  const ph = mixed ? '多值' : (item.ph || (item.def != null ? String(item.def) : '输入值'));
   return `<input class="ctl-input" data-set type="text" value="${value === null ? '' : esc(value)}"
-    placeholder="${esc(item.ph || (item.def != null ? String(item.def) : '输入值'))}"${dis}>${quick}`;
+    placeholder="${esc(ph)}"${dis}>${quick}${mixedHint(mixed)}`;
 }
 
 function rowHead(item, meta) {
@@ -705,25 +772,29 @@ function transitionRow(item, ctx, meta) {
 function markerRow(item, ctx) {
   const elScope = item.scope === 'el';
   const needsFrag = item.name === 'data-fragment-index'
-    && !!(ctx.el && !ctx.el.classList.contains('fragment'));
+    && !liveSelection().some((node) => node.classList.contains('fragment'));
   const disabled = (elScope && !ctx.el) || needsFrag;
-  const value = itemValue(item, ctx);
+  const st = itemState(item, ctx);
+  const value = st.value;
   const set = value !== null;
+  const mixed = elScope && st.mixed;
   const pinned = isPinned(item.scope, 'attr', item.name);
   const isBool = item.type === 'bool';
   const stateText = elScope && !ctx.el
     ? '需选中元素'
     : needsFrag
       ? '需先启用「分步出现」'
-      : isBool
-        ? (set ? '已启用' : '未启用')
-        : set ? '已设置' : '未设置';
-  const meta = { set, disabled, pinned, stateText, value };
+      : mixed
+        ? '多值'
+        : isBool
+          ? (set ? '已启用' : '未启用')
+          : set ? '已设置' : '未设置';
+  const meta = { set, disabled, pinned, stateText, value, mixed };
   if (item.type === 'transition') return transitionRow(item, ctx, meta);
-  return `<div class="ctl-row ${set ? 'on' : ''} ${isBool ? 'bool' : ''} ${disabled ? 'disabled' : ''}"
+  return `<div class="ctl-row ${set ? 'on' : ''} ${isBool ? 'bool' : ''} ${disabled ? 'disabled' : ''} ${mixed ? 'mixed' : ''}"
       data-name="${esc(item.name)}" data-scope="${item.scope}" ${isBool ? 'data-bool-row' : ''}>
     ${rowHead(item, meta)}
-    ${itemInput(item, value, disabled)}
+    ${itemInput(item, value, disabled, mixed)}
     <div class="ctl-desc">${esc(item.desc || '')}</div>
   </div>`;
 }
@@ -731,13 +802,14 @@ function markerRow(item, ctx) {
 function classRow(name, desc, ctx) {
   const hit = CLASS_MAP.get(name);
   const label = hit ? hit.label : name;
-  const on = !!(ctx.el && ctx.el.classList.contains(name));
+  const st = classState(name);
   const disabled = !ctx.el;
   const pinned = isPinned('el', 'class', name);
-  return `<div class="ctl-cls-row ${on ? 'on' : ''} ${disabled ? 'disabled' : ''}"
+  const stateText = st.mixed ? '部分选中' : st.on ? '已启用' : '未启用';
+  return `<div class="ctl-cls-row ${st.on ? 'on' : ''} ${st.mixed ? 'mixed' : ''} ${disabled ? 'disabled' : ''}"
       data-name="${esc(name)}" data-scope="el" data-kind="class">
-    <button class="ctl-cls ${on ? 'on' : ''}" data-class="${esc(name)}" title="${esc(name)}"${disabled ? ' disabled' : ''}>${esc(label)}</button>
-    <span class="ctl-cls-desc">${esc(desc)}</span>
+    <button class="ctl-cls ${st.on || st.mixed ? 'on' : ''}" data-class="${esc(name)}" title="${esc(`${name} · ${stateText}`)}"${disabled ? ' disabled' : ''}>${esc(label)}</button>
+    <span class="ctl-cls-desc">${esc(st.mixed ? `${stateText} · 点击统一启用` : desc)}</span>
     <button class="ctl-icon ${pinned ? 'on' : ''}" data-pin title="固定到顶部标记栏">${icon('pin', 'sm')}</button>
   </div>`;
 }
@@ -745,11 +817,11 @@ function classRow(name, desc, ctx) {
 function animGrid(ctx) {
   const el = ctx.el;
   const disabled = !el;
-  const hasBase = !!(el && el.classList.contains('fragment'));
+  const hasBase = liveSelection().some((node) => node.classList.contains('fragment'));
   const cells = FRAGMENT_CLASSES.map(([name, desc, label]) => {
-    const on = !!(el && el.classList.contains(name));
+    const st = classState(name);
     const pinned = isPinned('el', 'class', name);
-    return `<div class="ctl-anim ${on ? 'on' : ''} ${disabled ? 'disabled' : ''}"
+    return `<div class="ctl-anim ${st.on ? 'on' : ''} ${st.mixed ? 'mixed' : ''} ${disabled ? 'disabled' : ''}"
         data-anim="${esc(name)}" title="${esc(`${label} · ${name} · ${desc}`)}">
       <span class="ctl-anim-name">${esc(label)}</span>
       <button class="ctl-icon ${pinned ? 'on' : ''}" data-pin data-scope="el"
@@ -1030,9 +1102,9 @@ function groupHtml(group, ctx) {
   const disabled = !!group.requiresEl && !ctx.el;
   let total = items.length + classes.length + (isFrag ? 1 : 0) + (isBg ? 1 : 0);
   let applied = 0;
-  items.forEach((it) => { if (itemValue(it, ctx) !== null) applied++; });
-  classes.forEach(([name]) => { if (ctx.el && ctx.el.classList.contains(name)) applied++; });
-  if (isFrag && ctx.el && ctx.el.classList.contains('fragment')) applied++;
+  items.forEach((it) => { if (itemState(it, ctx).value !== null) applied++; });
+  classes.forEach(([name]) => { if (classState(name).on) applied++; });
+  if (isFrag && classState('fragment').on) applied++;
   if (isBg && detectBgType(ctx.page) !== 'none') applied++;
 
   const pinCount = [...items.map((it) => isPinned(it.scope, 'attr', it.name)),
@@ -1136,7 +1208,7 @@ function commitValue(row, value) {
     return;
   }
   const el = selectedElement();
-  if (el) writeElAttr(resolveTarget(el, name), name, value);
+  if (el || liveSelection().length) writeElAttr(el, name, value);
 }
 
 function onPaneClick(e) {
