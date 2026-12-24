@@ -1022,6 +1022,7 @@ code { font-family: var(--mono); font-size: .92em; }
   font-family: inherit; color: var(--text); background: #fff;
 }
 .prompt-text:focus { outline: 0; border-color: var(--accent); }
+.prompt-card.builtin .prompt-text { min-height: 190px; }
 .cfg-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-sm); }
 .cfg-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: #fbfcfe; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .cfg-title { font-size: 12.5px; font-weight: 650; }
@@ -1030,6 +1031,7 @@ code { font-family: var(--mono); font-size: .92em; }
 .cfg-badge { font-size: 8.5px; padding: 2px 6px; border-radius: 4px; background: var(--panel-3); color: var(--text-3); font-family: var(--mono); white-space: nowrap; }
 .cfg-badge.ok { background: #e6f5ec; color: #2e7d4f; }
 .cfg-badge.warn { background: #fdf0dc; color: #96611a; }
+.cfg-badge.builtin { background: #eef4ff; color: #1f6feb; }
 .cfg-actions { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 .cfg-body { padding: 10px 12px 4px; }
 .cfg-params { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,.8fr) minmax(0,1.4fr); gap: 8px; }

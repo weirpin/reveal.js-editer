@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>版式设计系统 · 24 种版式演示</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/reveal.css">
+<style>
+/* ============ 基础 ============ */
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{background:#1a1a1a;}
+
+.reveal{
+  font-family:"微软雅黑","Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+  font-size:20px;color:#111;font-weight:400;
+}
+.reveal .slides{text-align:left;}
+.reveal .slides section{
+  width:1280px;height:720px;padding:0 !important;
+  background:#fff;overflow:hidden;position:relative;
+  font-family:inherit;color:#111;line-height:1.5;
+}
+.reveal h1,.reveal h2,.reveal h3,.reveal h4{
+  font-weight:700;margin:0;letter-spacing:0;text-transform:none;
+  line-height:1.25;color:inherit;text-shadow:none;
+}
+.reveal p{margin:0;}
+.reveal b{font-weight:700;}
+.reveal em{font-style:normal;font-weight:700;color:#E30613;}
+.reveal .progress{color:#E30613;height:3px;}
+
+/* ============ 通用 ============ */
+.page{position:absolute;inset:0;}
+
+.meta{
+  position:absolute;top:38px;left:80px;z-index:30;
+  display:flex;align-items:center;gap:14px;
+  font-size:12px;letter-spacing:.22em;font-weight:700;
+}
+.meta .n{color:#E30613;}
+.meta .bar{width:30px;height:2px;background:#111;}
+.meta .t{color:#777;}
+.meta.on-dark .bar{background:#fff;}
+.meta.on-dark .t{color:rgba(255,255,255,.6);}
+
+/* ============ 封面 ============ */
+.cover{position:absolute;inset:0;padding:60px 80px;display:flex;flex-direction:column;justify-content:space-between;}
+.cv-top{display:flex;align-items:center;gap:12px;font-size:13px;letter-spacing:.22em;font-weight:700;color:#111;}
+.cv-dot{width:10px;height:10px;background:#E30613;}
+.cv-main{display:flex;align-items:flex-end;gap:64px;}
+.cv-main h1{font-size:118px;line-height:1.02;letter-spacing:-.02em;}
+.cv-side{border-left:2px solid #111;padding-left:26px;padding-bottom:14px;font-size:17px;line-height:1.8;color:#555;}
+.cv-side b{color:#E30613;font-size:26px;}
+.cv-foot{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.22em;color:#999;border-top:1px solid #E3E3E3;padding-top:16px;font-weight:700;}
+
+/* ============ 目录 ============ */
+.idx-title{position:absolute;left:80px;top:100px;font-size:34px;}
+.idx-grid{
+  position:absolute;left:80px;right:80px;top:172px;bottom:80px;
+  display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(6,1fr);
+  gap:2px;background:#E3E3E3;border:2px solid #E3E3E3;
+}
+.idx-cell{background:#fff;padding:0 16px;display:flex;align-items:center;gap:12px;font-size:15px;}
+.idx-cell i{font-style:normal;font-size:12px;font-weight:700;color:#E30613;letter-spacing:.1em;}
+
+/* ============ 版式说明页 ============ */
+.spec{
+  position:absolute;left:80px;right:80px;top:120px;bottom:80px;
+  display:grid;grid-template-columns:440px 1fr;gap:70px;align-items:center;
+}
+.spec-l{border-right:1px solid #E3E3E3;padding-right:56px;min-height:300px;display:flex;flex-direction:column;justify-content:center;}
+.spec-num{font-size:126px;font-weight:700;line-height:.9;color:#E30613;letter-spacing:-.05em;}
+.spec-name{font-size:42px;font-weight:700;margin-top:22px;}
+.spec-en{font-size:12px;letter-spacing:.34em;color:#aaa;margin-top:14px;font-weight:700;}
+.spec-r{display:flex;flex-direction:column;}
+.spec-list{list-style:none;display:flex;flex-direction:column;gap:26px;}
+.spec-list li{position:relative;padding-left:28px;font-size:17px;line-height:1.75;color:#444;}
+.spec-list li::before{content:"";position:absolute;left:0;top:9px;width:11px;height:11px;background:#E30613;}
+.spec-list li b{color:#111;}
+.spec-tags{display:flex;gap:10px;margin-top:44px;flex-wrap:wrap;}
+.spec-tags span{border:1.5px solid #111;padding:6px 18px;font-size:13px;font-weight:700;color:#111;}
+
+/* ============ 01 引文式 ============ */
+.q-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 140px;}
+.q-mark{font-size:110px;line-height:.6;color:#E30613;font-weight:700;height:58px;}
+.q-text{font-size:44px;line-height:1.55;font-weight:700;letter-spacing:.01em;}
+.q-rule{width:60px;height:3px;background:#E30613;margin:46px 0 24px;}
+.q-by{font-size:17px;color:#444;font-weight:700;letter-spacing:.04em;}
+.q-by span{font-size:11px;color:#aaa;letter-spacing:.28em;margin-left:10px;font-weight:700;}
+
+/* ============ 02 留白式 ============ */
+.ws-mark{position:absolute;top:120px;right:120px;width:14px;height:14px;background:#E30613;}
+.ws-txt{position:absolute;left:80px;bottom:96px;max-width:580px;}
+.ws-en{font-size:12px;letter-spacing:.3em;color:#aaa;margin-bottom:22px;font-weight:700;}
+.ws-txt h2{font-size:42px;line-height:1.5;}
+.ws-txt p{margin-top:28px;font-size:16px;color:#999;letter-spacing:.02em;}
+
+/* ============ 03 纯色块式 ============ */
+.blocks{position:absolute;inset:0;display:grid;grid-template-columns:62.5% 37.5%;grid-template-rows:50% 50%;}
+.blk{position:relative;display:flex;flex-direction:column;}
+.blk-a{grid-row:1/3;background:#111;color:#fff;padding:0 80px 0 80px;justify-content:flex-end;padding-bottom:80px;}
+.blk-b{background:#E30613;color:#fff;padding:44px 50px;justify-content:flex-end;}
+.blk-c{background:#E3E3E3;color:#111;padding:44px 50px;justify-content:flex-end;}
+.blk-kicker{font-size:12px;letter-spacing:.3em;color:rgba(255,255,255,.45);margin-bottom:26px;font-weight:700;}
+.blk-a h2{font-size:66px;color:#fff;line-height:1.1;}
+.blk-a p{margin-top:30px;font-size:17px;line-height:1.85;color:rgba(255,255,255,.72);max-width:480px;}
+.blk-a p b{color:#fff;}
+.blk-num{font-size:72px;font-weight:700;line-height:1;}
+.blk-b p,.blk-c p{margin-top:14px;font-size:16px;font-weight:700;}
+.blk-b p{color:rgba(255,255,255,.85);}
+.blk-c p{color:#666;}
+
+/* ============ 04 全图蒙版型 ============ */
+.fullimg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 22% 26%, rgba(186,203,215,.9) 0%, rgba(186,203,215,0) 52%),
+    radial-gradient(circle at 78% 74%, rgba(210,172,132,.8) 0%, rgba(210,172,132,0) 50%),
+    linear-gradient(150deg,#222b34 0%,#4a5964 45%,#171c22 100%);
+}
+.fullimg::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 44px);}
+.fullimg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-25deg,rgba(255,255,255,.035) 0 2px,transparent 2px 90px);}
+.mask{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.9) 0%,rgba(0,0,0,.25) 52%,rgba(0,0,0,.5) 100%);}
+.fi-content{position:absolute;left:80px;bottom:84px;right:80px;color:#fff;max-width:760px;}
+.fi-line{width:60px;height:4px;background:#E30613;margin-bottom:30px;}
+.fi-content h2{font-size:64px;line-height:1.22;color:#fff;}
+.fi-content p{margin-top:28px;font-size:18px;line-height:1.85;color:rgba(255,255,255,.82);max-width:640px;}
+.fi-content p b{color:#fff;}
+.fi-tags{display:flex;gap:10px;margin-top:36px;}
+.fi-tags span{border:1.5px solid rgba(255,255,255,.5);color:#fff;padding:6px 18px;font-size:13px;font-weight:700;}
+
+/* ============ 05 左右分割版 ============ */
+.split-lr{position:absolute;inset:0;display:grid;grid-template-columns:50% 50%;}
+.sl-l{background:#111;color:#fff;padding:130px 72px 80px;display:flex;flex-direction:column;justify-content:center;position:relative;}
+.sl-r{background:#fff;padding:130px 72px 80px;display:flex;flex-direction:column;justify-content:center;gap:34px;}
+.sl-en{font-size:12px;letter-spacing:.3em;color:rgba(255,255,255,.45);margin-bottom:24px;font-weight:700;}
+.sl-l h2{font-size:52px;line-height:1.3;color:#fff;}
+.sl-l p{margin-top:30px;font-size:17px;line-height:1.85;color:rgba(255,255,255,.65);}
+.sl-l p b{color:#fff;}
+.sl-item{display:flex;gap:20px;align-items:flex-start;font-size:17px;line-height:1.75;color:#444;}
+.sl-n{font-size:13px;font-weight:700;color:#E30613;letter-spacing:.12em;padding-top:4px;}
+.sl-item b{color:#111;}
+
+/* ============ 06 上下分割版 ============ */
+.split-tb{position:absolute;inset:0;display:grid;grid-template-rows:38% 62%;}
+.st-top{background:#111;color:#fff;position:relative;display:flex;align-items:center;padding:0 80px;}
+.st-top h2{font-size:52px;color:#fff;margin-top:30px;}
+.st-bot{background:#fff;display:grid;grid-template-columns:repeat(3,1fr);gap:56px;padding:0 80px;align-content:center;}
+.st-col h4{font-size:22px;margin-bottom:16px;}
+.st-col h4 i{font-style:normal;color:#E30613;font-size:14px;letter-spacing:.15em;margin-right:10px;}
+.st-col p{font-size:15px;line-height:1.8;color:#666;}
+.st-col{border-top:3px solid #111;padding-top:22px;}
+
+/* ============ 07 中轴居中对称版 ============ */
+.axis{position:absolute;inset:110px 0 70px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+.ax-kicker{font-size:12px;letter-spacing:.36em;color:#aaa;margin-bottom:24px;font-weight:700;}
+.axis h2{font-size:46px;line-height:1.4;}
+.ax-rule{width:2px;height:70px;background:#E30613;margin:44px auto;}
+.ax-cols{display:grid;grid-template-columns:repeat(3,220px);}
+.ax-col{display:flex;flex-direction:column;gap:10px;font-size:15px;color:#777;padding:0 10px;border-right:1px solid #E3E3E3;}
+.ax-col:last-child{border-right:0;}
+.ax-col b{font-size:26px;color:#111;}
+
+/* ============ 08 多栏栅格并列版 ============ */
+.cols4{
+  position:absolute;left:80px;right:80px;top:158px;bottom:96px;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:#E3E3E3;
+}
+.c4{background:#fff;padding:0 26px;display:flex;flex-direction:column;justify-content:flex-start;padding-top:34px;border-top:3px solid #111;}
+.c4-n{font-size:13px;font-weight:700;color:#E30613;letter-spacing:.2em;margin-bottom:28px;}
+.c4 h3{font-size:26px;margin-bottom:18px;}
+.c4 p{font-size:15px;line-height:1.8;color:#666;}
+
+/* ============ 09 时间轴版式 ============ */
+.tl-wrap{position:absolute;left:80px;right:80px;top:186px;}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);}
+.tl::before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:#E3E3E3;}
+.tl-i{position:relative;padding-top:56px;padding-right:30px;}
+.tl-i::before{content:"";position:absolute;top:0;left:0;width:14px;height:14px;background:#111;}
+.tl-i:first-child::before{background:#E30613;}
+.tl-y{font-size:13px;font-weight:700;color:#aaa;letter-spacing:.16em;margin-bottom:14px;}
+.tl-i h4{font-size:24px;margin-bottom:14px;}
+.tl-i p{font-size:15px;line-height:1.8;color:#666;}
+
+/* ============ 10 矩阵四象限版 ============ */
+.quad{position:absolute;left:150px;right:150px;top:160px;bottom:120px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;}
+.q{background:#fff;padding:32px 34px;display:flex;flex-direction:column;justify-content:center;}
+.q1{border-right:2px solid #111;border-bottom:2px solid #111;}
+.q2{border-bottom:2px solid #111;}
+.q3{border-right:2px solid #111;}
+.q b{font-size:22px;display:block;margin-bottom:12px;}
+.q span{font-size:15px;color:#777;line-height:1.7;}
+.q b em{font-size:22px;}
+.q1 b em,.q2 b em{color:#E30613;}
+.q-lb{position:absolute;font-size:12px;font-weight:700;letter-spacing:.22em;color:#aaa;}
+.q-lb.y{left:66px;top:50%;transform:rotate(-90deg) translateX(50%);transform-origin:center;}
+.q-lb.x{bottom:56px;left:50%;transform:translateX(-50%);}
+
+/* ============ 11 总分辐射版 ============ */
+.radial{position:absolute;left:240px;top:150px;width:800px;height:480px;}
+.radial svg{position:absolute;inset:0;width:100%;height:100%;}
+.r-center{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:150px;height:86px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:19px;font-weight:700;z-index:3;
+}
+.r-node{
+  position:absolute;transform:translate(-50%,-50%);
+  width:150px;height:58px;background:#fff;border:2px solid #111;
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;z-index:3;
+}
+.r-node.red{background:#E30613;border-color:#E30613;color:#fff;}
+
+/* ============ 12 对比版式 ============ */
+.cmp{position:absolute;left:80px;right:80px;top:158px;bottom:100px;display:grid;grid-template-columns:1fr 96px 1fr;}
+.cmp-l{background:#111;color:#fff;padding:52px 46px;display:flex;flex-direction:column;justify-content:center;}
+.cmp-r{background:#fff;border:2px solid #111;padding:52px 46px;display:flex;flex-direction:column;justify-content:center;}
+.cmp-mid{display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:700;color:#E30613;}
+.cmp-tag{font-size:12px;letter-spacing:.3em;font-weight:700;margin-bottom:22px;}
+.cmp-l .cmp-tag{color:rgba(255,255,255,.45);}
+.cmp-r .cmp-tag{color:#aaa;}
+.cmp h3{font-size:34px;margin-bottom:28px;}
+.cmp ul{list-style:none;display:flex;flex-direction:column;gap:16px;}
+.cmp ul li{position:relative;padding-left:24px;font-size:16px;line-height:1.7;}
+.cmp-l ul li{color:rgba(255,255,255,.75);}
+.cmp-r ul li{color:#666;}
+.cmp ul li::before{content:"";position:absolute;left:0;top:9px;width:9px;height:9px;}
+.cmp-l ul li::before{background:rgba(255,255,255,.35);}
+.cmp-r ul li::before{background:#111;}
+.cmp ul li b{color:inherit;}
+.cmp-l ul li b{color:#fff;}
+.cmp-r ul li b{color:#111;}
+
+/* ============ 13 贝托便当盒版式 ============ */
+.bento{
+  position:absolute;left:80px;right:80px;top:150px;bottom:96px;
+  display:grid;gap:14px;
+  grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);
+  grid-template-areas:
+    "a a b b"
+    "a a c d"
+    "e e c d";
+}
+.bn{padding:30px 30px;display:flex;flex-direction:column;justify-content:flex-end;}
+.bn small{font-size:12px;letter-spacing:.24em;font-weight:700;margin-bottom:12px;}
+.bn h3{font-size:24px;margin-bottom:10px;}
+.bn p{font-size:14px;line-height:1.7;}
+.bn-a{grid-area:a;background:#111;color:#fff;}
+.bn-a h3{font-size:40px;color:#fff;}
+.bn-a p{color:rgba(255,255,255,.7);}
+.bn-a small{color:rgba(255,255,255,.45);}
+.bn-b{grid-area:b;background:#E30613;color:#fff;}
+.bn-b small{color:rgba(255,255,255,.65);}
+.bn-b h3{color:#fff;}
+.bn-b p{color:rgba(255,255,255,.85);}
+.bn-c{grid-area:c;background:#fff;border:2px solid #111;}
+.bn-c small{color:#aaa;}
+.bn-c p{color:#777;}
+.bn-d{grid-area:d;background:#E3E3E3;}
+.bn-d small{color:#888;}
+.bn-d p{color:#555;}
+.bn-e{grid-area:e;background:#fff;border:2px solid #111;}
+.bn-e small{color:#aaa;}
+.bn-e p{color:#777;}
+
+/* ============ 14 斜置版式 ============ */
+.dg-band{position:absolute;left:-14%;top:20%;width:128%;height:310px;background:#111;transform:rotate(-9deg);}
+.dg-band2{position:absolute;left:-14%;top:64%;width:128%;height:12px;background:#E30613;transform:rotate(-9deg);}
+.dg-content{
+  position:absolute;left:50%;top:43.5%;transform:translate(-50%,-50%);
+  color:#fff;text-align:left;width:820px;
+}
+.dg-content .k{font-size:12px;letter-spacing:.34em;color:rgba(255,255,255,.45);font-weight:700;margin-bottom:20px;}
+.dg-content h2{font-size:78px;line-height:1.1;color:#fff;}
+.dg-content p{margin-top:24px;font-size:18px;color:rgba(255,255,255,.7);}
+.dg-content p b{color:#fff;}
+
+/* ============ 15 环绕式 ============ */
+.orbit{position:absolute;left:240px;top:140px;width:800px;height:480px;}
+.orbit svg{position:absolute;inset:0;width:100%;height:100%;}
+.o-node{
+  position:absolute;transform:translate(-50%,-50%);
+  width:130px;height:52px;background:#fff;border:2px solid #111;
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;z-index:3;
+}
+.o-center{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:140px;height:140px;background:#E30613;color:#fff;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:15px;font-weight:700;line-height:1.5;z-index:4;
+}
+
+/* ============ 16 三角构图版 ============ */
+.tri{position:absolute;left:240px;top:150px;width:800px;height:470px;}
+.tri svg{position:absolute;inset:0;width:100%;height:100%;}
+.tri-node{position:absolute;transform:translate(-50%,-50%);z-index:3;text-align:center;}
+.tri-node .box{background:#fff;border:2px solid #111;padding:20px 26px;font-size:16px;font-weight:700;}
+.tri-node.top .box{background:#111;color:#fff;border-color:#111;}
+.tri-node.mid .box{background:#E30613;color:#fff;border-color:#E30613;}
+.tri-node .cap{margin-top:12px;font-size:13px;color:#999;font-weight:700;letter-spacing:.1em;}
+
+/* ============ 17 破框版式 ============ */
+.br-frame{position:absolute;left:130px;top:150px;right:130px;bottom:110px;border:2px solid #E3E3E3;}
+.br-block{position:absolute;left:60px;top:105px;width:330px;height:330px;background:#111;color:#fff;padding:44px 36px;display:flex;flex-direction:column;justify-content:flex-end;z-index:2;}
+.br-block h3{font-size:44px;color:#fff;line-height:1.15;}
+.br-block p{margin-top:20px;font-size:15px;line-height:1.8;color:rgba(255,255,255,.7);}
+.br-block p b{color:#fff;}
+.br-txt{position:absolute;left:460px;top:230px;right:60px;z-index:1;}
+.br-txt h4{font-size:28px;margin-bottom:20px;}
+.br-txt p{font-size:16px;line-height:1.9;color:#666;}
+.br-txt p b{color:#111;}
+.br-red{position:absolute;right:170px;bottom:60px;width:150px;height:14px;background:#E30613;z-index:3;}
+
+/* ============ 18 文字主导海报版 ============ */
+.poster{position:absolute;left:80px;bottom:88px;right:80px;}
+.poster .p1{font-size:190px;line-height:.98;letter-spacing:-.02em;}
+.poster .p2{font-size:190px;line-height:.98;letter-spacing:-.02em;margin-top:6px;}
+.poster .p3{margin-top:36px;font-size:15px;letter-spacing:.42em;color:#aaa;font-weight:700;}
+
+/* ============ 19 表格版式 ============ */
+.tblwrap{position:absolute;left:80px;right:80px;top:170px;}
+.tbl{width:100%;border-collapse:collapse;font-size:17px;}
+.tbl th{text-align:left;padding:16px 16px;border-bottom:2px solid #111;font-size:13px;letter-spacing:.12em;color:#888;font-weight:700;}
+.tbl td{padding:16px 16px;border-bottom:1px solid #E3E3E3;color:#444;}
+.tbl td:first-child{font-weight:700;color:#111;}
+.tbl tr.hl td{background:#F4F4F4;}
+.tbl tr.hl td:first-child{color:#E30613;}
+
+/* ============ 20 图表独占版式 ============ */
+.chart{position:absolute;left:80px;right:80px;top:130px;bottom:80px;display:flex;flex-direction:column;}
+.ch-head{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:20px;}
+.ch-head h2{font-size:30px;}
+.ch-sub{font-size:13px;color:#999;letter-spacing:.06em;}
+.ch-plot{display:flex;align-items:flex-end;gap:34px;height:372px;margin-top:40px;border-bottom:2px solid #111;}
+.ch-bar{flex:1;background:#111;position:relative;}
+.ch-bar span{position:absolute;top:-32px;left:0;width:100%;text-align:center;font-size:15px;font-weight:700;color:#111;}
+.ch-bar.red{background:#E30613;}
+.ch-bar.red span{color:#E30613;}
+.ch-labels{display:flex;gap:34px;margin-top:16px;}
+.ch-labels span{flex:1;text-align:center;font-size:14px;color:#777;font-weight:700;}
+
+/* ============ 21 组织结构图版式 ============ */
+.org{position:absolute;left:80px;top:150px;width:1120px;height:480px;}
+.org svg{position:absolute;inset:0;width:100%;height:100%;}
+.node{
+  position:absolute;width:140px;height:52px;display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:700;z-index:2;
+}
+.node.root{background:#111;color:#fff;}
+.node.lv2{background:#fff;border:2px solid #111;}
+.node.lv3{background:#F2F2F2;color:#555;font-size:14px;}
+
+/* ============ 22 循环闭环版式 ============ */
+.loop{position:absolute;left:240px;top:140px;width:800px;height:480px;}
+.loop svg{position:absolute;inset:0;width:100%;height:100%;}
+.lp-node{
+  position:absolute;transform:translate(-50%,-50%);
+  width:132px;height:56px;background:#fff;border:2px solid #111;
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;z-index:3;
+}
+.lp-center{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-size:22px;font-weight:700;color:#E30613;letter-spacing:.18em;
+}
+
+/* ============ 23 反白版 ============ */
+.inv{position:absolute;inset:0;background:#111;color:#fff;padding:0 96px;display:flex;flex-direction:column;justify-content:center;}
+.inv .k{font-size:12px;letter-spacing:.36em;color:rgba(255,255,255,.4);font-weight:700;margin-bottom:34px;}
+.inv h2{font-size:82px;line-height:1.2;color:#fff;}
+.inv h2 em{color:#E30613;}
+.inv p{margin-top:44px;font-size:18px;line-height:1.9;color:rgba(255,255,255,.62);max-width:760px;}
+.inv p b{color:#fff;}
+.inv-rule{width:70px;height:4px;background:#E30613;margin-bottom:36px;}
+
+/* ============ 24 卡片式 ============ */
+.cards{position:absolute;left:80px;right:80px;top:160px;bottom:110px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px;}
+.card{background:#fff;border:2px solid #111;padding:32px 26px;display:flex;flex-direction:column;}
+.card .ct{font-size:12px;font-weight:700;color:#E30613;letter-spacing:.24em;margin-bottom:auto;}
+.card h3{font-size:25px;margin-bottom:16px;}
+.card p{font-size:15px;line-height:1.75;color:#666;}
+.card.dark{background:#111;border-color:#111;}
+.card.dark .ct{color:#E30613;}
+.card.dark h3{color:#fff;}
+.card.dark p{color:rgba(255,255,255,.62);}
+
+/* ===== 最终修复：Reveal 正常播放 + Overview 正常 ===== */
+
+/* 禁用过渡，避免切换闪现 */
+.reveal .slides,
+.reveal .slides > section {
+  transition: none !important;
+  -webkit-transition: none !important;
+}
+
+/* 统一固定每页尺寸 */
+.reveal .slides > section {
+  width: 1280px !important;
+  height: 720px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  background: #fff !important;
+}
+
+/* 非 overview：只显示当前页，绝对定位避免干扰 */
+.reveal:not(.overview) .slides > section {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+}
+
+.reveal:not(.overview) .slides > section.present {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  z-index: 2 !important;
+}
+
+/* overview：所有页可见，并恢复绝对定位，交给 reveal 自己排布网格 */
+.reveal.overview .slides > section {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: absolute !important;
+  overflow: visible !important;
+  /* 不要写 top / left / transform 的 !important */
+}
+
+/* 页面内容容器填满 section，避免绝对定位子元素被裁切 */
+.reveal .slides > section > .page,
+.reveal .slides > section > .cover {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+
+</style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ============ 封面 ============ -->
+<section>
+  <div class="cover">
+    <div class="cv-top"><span class="cv-dot"></span><span>瑞士国际主义 · 版式研究</span></div>
+    <div class="cv-main">
+      <h1>版式<br>设计系统</h1>
+      <div class="cv-side">
+        <b>24</b> 种常用版式<br>
+        结构说明与视觉演示
+      </div>
+    </div>
+    <div class="cv-foot"><span>LAYOUT SYSTEM / 2024</span><span>REVEAL.JS</span></div>
+  </div>
+</section>
+
+<!-- ============ 目录 ============ -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">00</span><span class="bar"></span><span class="t">版式总览</span></div>
+    <h2 class="idx-title">24 种版式一览</h2>
+    <div class="idx-grid">
+      <div class="idx-cell"><i>01</i>引文式</div>
+      <div class="idx-cell"><i>02</i>留白式</div>
+      <div class="idx-cell"><i>03</i>纯色块式</div>
+      <div class="idx-cell"><i>04</i>全图蒙版型</div>
+      <div class="idx-cell"><i>05</i>左右分割版</div>
+      <div class="idx-cell"><i>06</i>上下分割版</div>
+      <div class="idx-cell"><i>07</i>中轴居中对称版</div>
+      <div class="idx-cell"><i>08</i>多栏栅格并列版</div>
+      <div class="idx-cell"><i>09</i>时间轴版式</div>
+      <div class="idx-cell"><i>10</i>矩阵四象限版</div>
+      <div class="idx-cell"><i>11</i>总分辐射版</div>
+      <div class="idx-cell"><i>12</i>对比版式</div>
+      <div class="idx-cell"><i>13</i>贝托便当盒版式</div>
+      <div class="idx-cell"><i>14</i>斜置版式</div>
+      <div class="idx-cell"><i>15</i>环绕式</div>
+      <div class="idx-cell"><i>16</i>三角构图版</div>
+      <div class="idx-cell"><i>17</i>破框版式</div>
+      <div class="idx-cell"><i>18</i>文字主导海报版</div>
+      <div class="idx-cell"><i>19</i>表格版式</div>
+      <div class="idx-cell"><i>20</i>图表独占版式</div>
+      <div class="idx-cell"><i>21</i>组织结构图版式</div>
+      <div class="idx-cell"><i>22</i>循环闭环版式</div>
+      <div class="idx-cell"><i>23</i>反白版</div>
+      <div class="idx-cell"><i>24</i>卡片式</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 01 引文式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">01</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">01</div>
+        <h2 class="spec-name">引文式</h2>
+        <div class="spec-en">QUOTATION</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>一句话占据视觉中心，四周留出足够呼吸空间</li>
+          <li><b>特征</b>信息密度极低，<b>权威感强</b>，适合定调与转折</li>
+          <li><b>要点</b>引文控制在三行以内，署名与出处不可省略</li>
+        </ul>
+        <div class="spec-tags"><span>演讲开场</span><span>观点强调</span><span>章节过渡</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">01</span><span class="bar"></span><span class="t">引文式 · 演示</span></div>
+    <div class="q-wrap">
+      <div class="q-mark">“</div>
+      <div class="q-text">好的设计是<b>尽可能少</b>的设计<br>让信息自己说话</div>
+      <div class="q-rule"></div>
+      <div class="q-by">迪特·拉姆斯<span>DIETER RAMS</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 02 留白式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">02</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">02</div>
+        <h2 class="spec-name">留白式</h2>
+        <div class="spec-en">WHITE SPACE</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>主体内容集中在<b>一两个角落</b>，其余区域全部留空</li>
+          <li><b>特征</b>用<b>沉默</b>建立节奏，让观众自己完成联想</li>
+          <li><b>要点</b>留白不等于空洞，需有明确的视觉锚点</li>
+        </ul>
+        <div class="spec-tags"><span>过渡页</span><span>品牌调性</span><span>情绪铺垫</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">02</span><span class="bar"></span><span class="t">留白式 · 演示</span></div>
+    <div class="ws-mark"></div>
+    <div class="ws-txt">
+      <div class="ws-en">WHITE SPACE</div>
+      <h2>留白不是空白<br>是让<em>重点</em>被看见的空间</h2>
+      <p>一张页面只讲一件事，其余交给沉默</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 03 纯色块式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">03</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">03</div>
+        <h2 class="spec-name">纯色块式</h2>
+        <div class="spec-en">COLOR BLOCK</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>用<b>大面积纯色</b>把页面切分成若干信息区</li>
+          <li><b>特征</b>零图片、零渐变，<b>对比即层级</b></li>
+          <li><b>要点</b>色块面积需有明显大小差，避免平均分配</li>
+        </ul>
+        <div class="spec-tags"><span>封面</span><span>章节页</span><span>数据强调</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta on-dark"><span class="n">03</span><span class="bar"></span><span class="t">纯色块式 · 演示</span></div>
+    <div class="blocks">
+      <div class="blk blk-a">
+        <div class="blk-kicker">03 / COLOR BLOCK</div>
+        <h2>纯色块式</h2>
+        <p>用大面积的<b>纯色</b>划分信息层级<br>不依赖任何图片与渐变</p>
+      </div>
+      <div class="blk blk-b">
+        <div class="blk-num">01</div>
+        <p>色块即分区</p>
+      </div>
+      <div class="blk blk-c">
+        <div class="blk-num">02</div>
+        <p>对比即层级</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 04 全图蒙版型 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">04</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">04</div>
+        <h2 class="spec-name">全图蒙版型</h2>
+        <div class="spec-en">FULL IMAGE MASK</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>全幅图像铺满画面，叠加<b>深色蒙版</b>后压字</li>
+          <li><b>特征</b>沉浸感强，适合叙事与情绪表达</li>
+          <li><b>要点</b>蒙版不透明度控制在 <b>60%–85%</b>，确保文字可读</li>
+        </ul>
+        <div class="spec-tags"><span>品牌发布</span><span>场景叙事</span><span>活动主题</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="fullimg"></div>
+    <div class="mask"></div>
+    <div class="meta on-dark"><span class="n">04</span><span class="bar"></span><span class="t">全图蒙版型 · 演示</span></div>
+    <div class="fi-content">
+      <div class="fi-line"></div>
+      <h2>把观众<br>带进现场</h2>
+      <p>全幅图像铺底，加深色蒙版压低干扰，文字置于<b>左下角</b>的视觉重心</p>
+      <div class="fi-tags"><span>品牌发布</span><span>场景叙事</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 05 左右分割版 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">05</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">05</div>
+        <h2 class="spec-name">左右分割版</h2>
+        <div class="spec-en">LEFT / RIGHT SPLIT</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>一条垂直线把页面切成<b>左右两半</b></li>
+          <li><b>特征</b>左右各司其职，一半承载主题，一半承载论据</li>
+          <li><b>要点</b>分割比例常用 <b>50:50</b>，也可用 40:60 制造轻重</li>
+        </ul>
+        <div class="spec-tags"><span>观点对垒</span><span>图文搭配</span><span>流程说明</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="split-lr">
+      <div class="sl-l">
+        <div class="meta on-dark"><span class="n">05</span><span class="bar"></span><span class="t">左右分割 · 演示</span></div>
+        <div class="sl-en">LEFT / RIGHT</div>
+        <h2>左边讲<br>为什么</h2>
+        <p>分割线把页面切成两块，<b>各司其职</b>，读者的视线从左到右自然推进</p>
+      </div>
+      <div class="sl-r">
+        <div class="sl-item"><span class="sl-n">01</span><div><b>左侧</b>承载主题、情绪与结论，用深色压住画面重心</div></div>
+        <div class="sl-item"><span class="sl-n">02</span><div><b>右侧</b>承载论据、数据与解释，用浅色保证阅读舒适</div></div>
+        <div class="sl-item"><span class="sl-n">03</span><div>两侧保持<b>同一条基线</b>，视觉上才会稳定</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 06 上下分割版 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">06</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">06</div>
+        <h2 class="spec-name">上下分割版</h2>
+        <div class="spec-en">TOP / BOTTOM SPLIT</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>水平线把页面切成<b>上下两块</b></li>
+          <li><b>特征</b>上方给结论，下方给依据，符合<b>先总后分</b></li>
+          <li><b>要点</b>上部比例控制在 <b>30%–40%</b>，避免头重脚轻</li>
+        </ul>
+        <div class="spec-tags"><span>章节标题</span><span>结论先行</span><span>三分栏配合</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="split-tb">
+      <div class="st-top">
+        <div class="meta on-dark"><span class="n">06</span><span class="bar"></span><span class="t">上下分割 · 演示</span></div>
+        <h2>上半场：<em>先给结论</em></h2>
+      </div>
+      <div class="st-bot">
+        <div class="st-col">
+          <h4><i>01</i>先讲结果</h4>
+          <p>观众最关心的是结论，把答案放在最深色的位置</p>
+        </div>
+        <div class="st-col">
+          <h4><i>02</i>再讲依据</h4>
+          <p>下方白色区域承载数据、案例与推导过程</p>
+        </div>
+        <div class="st-col">
+          <h4><i>03</i>最后收口</h4>
+          <p>三分栏并列收束，形成完整的信息闭环</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 07 中轴居中对称版 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">07</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">07</div>
+        <h2 class="spec-name">中轴居中对称版</h2>
+        <div class="spec-en">AXIAL SYMMETRY</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>所有元素围绕<b>同一条垂直中轴</b>排列</li>
+          <li><b>特征</b>庄重、稳定、仪式感强</li>
+          <li><b>要点</b>内容量必须少，否则对称会变成呆板</li>
+        </ul>
+        <div class="spec-tags"><span>开篇致辞</span><span>核心观点</span><span>收尾致谢</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">07</span><span class="bar"></span><span class="t">中轴居中对称 · 演示</span></div>
+    <div class="axis">
+      <div class="ax-kicker">SYMMETRY</div>
+      <h2>所有元素<br>围绕同一条中轴</h2>
+      <div class="ax-rule"></div>
+      <div class="ax-cols">
+        <div class="ax-col"><b>左</b><span>镜像的起点</span></div>
+        <div class="ax-col"><b>中</b><span>唯一的焦点</span></div>
+        <div class="ax-col"><b>右</b><span>镜像的终点</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 08 多栏栅格并列版 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">08</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">08</div>
+        <h2 class="spec-name">多栏栅格并列版</h2>
+        <div class="spec-en">MULTI-COLUMN GRID</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>页面等分为 <b>3–5 栏</b>，每栏承载一个平行信息</li>
+          <li><b>特征</b>并列关系清晰，阅读路径固定</li>
+          <li><b>要点</b>各栏<b>字号与间距必须统一</b>，否则秩序崩塌</li>
+        </ul>
+        <div class="spec-tags"><span>要点罗列</span><span>功能对比</span><span>团队介绍</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">08</span><span class="bar"></span><span class="t">多栏栅格并列 · 演示</span></div>
+    <div class="cols4">
+      <div class="c4"><div class="c4-n">01</div><h3>定义问题</h3><p>先明确边界，再讨论方案，避免无效讨论</p></div>
+      <div class="c4"><div class="c4-n">02</div><h3>拆解要素</h3><p>把复杂问题拆成可独立验证的小模块</p></div>
+      <div class="c4"><div class="c4-n">03</div><h3>验证假设</h3><p>用小成本实验替代大范围推演</p></div>
+      <div class="c4"><div class="c4-n">04</div><h3>沉淀方法</h3><p>把一次性经验固化成可复用的流程</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 09 时间轴版式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">09</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">09</div>
+        <h2 class="spec-name">时间轴版式</h2>
+        <div class="spec-en">TIMELINE</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>一条水平轴线串联<b>若干个时间节点</b></li>
+          <li><b>特征</b>顺序感强，天然表达演进与阶段</li>
+          <li><b>要点</b>节点数量建议 <b>4–6 个</b>，超过则改用分段</li>
+        </ul>
+        <div class="spec-tags"><span>发展历程</span><span>项目排期</span><span>版本迭代</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">09</span><span class="bar"></span><span class="t">时间轴版式 · 演示</span></div>
+    <div class="tl-wrap">
+      <div class="tl">
+        <div class="tl-i"><div class="tl-y">2021 Q1</div><h4>起步</h4><p>完成第一版框架，确立基础栅格</p></div>
+        <div class="tl-i"><div class="tl-y">2021 Q4</div><h4>验证</h4><p>在三个业务线完成小范围试用</p></div>
+        <div class="tl-i"><div class="tl-y">2022 Q3</div><h4>铺开</h4><p>沉淀为标准组件库，全员接入</p></div>
+        <div class="tl-i"><div class="tl-y">2023 Q2</div><h4>收敛</h4><p>砍掉冗余模块，版式从 36 减到 24</p></div>
+        <div class="tl-i"><div class="tl-y">2024 Q1</div><h4>开源</h4><p>对外开放，形成稳定的使用规范</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 10 矩阵四象限版 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">10</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">10</div>
+        <h2 class="spec-name">矩阵四象限版</h2>
+        <div class="spec-en">FOUR QUADRANTS</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>十字坐标把页面切成<b>四个象限</b></li>
+          <li><b>特征</b>天然表达<b>分类与取舍</b>，逻辑一目了然</li>
+          <li><b>要点</b>横纵轴的维度必须<b>互不重叠</b>，且方向要标注</li>
+        </ul>
+        <div class="spec-tags"><span>优先级排序</span><span>策略选择</span><span>人群分层</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">10</span><span class="bar"></span><span class="t">矩阵四象限 · 演示</span></div>
+    <div class="q-lb y">重要程度 →</div>
+    <div class="q-lb x">紧急程度 →</div>
+    <div class="quad">
+      <div class="q q1"><b>重要 · 不紧急</b><span>计划做 · 制定排期，分批推进</span></div>
+      <div class="q q2"><b>重要 · 紧急</b><span><em>立即做</em> · 优先投入资源解决</span></div>
+      <div class="q q3"><b>不重要 · 不紧急</b><span>删掉 · 直接放弃，不占资源</span></div>
+      <div class="q q4"><b>不重要 · 紧急</b><span>授权做 · 交给合适的人处理</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 11 总分辐射版 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">11</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">11</div>
+        <h2 class="spec-name">总分辐射版</h2>
+        <div class="spec-en">RADIAL / HUB &amp; SPOKE</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>一个<b>核心节点</b>居中，向四周辐射出若干分支</li>
+          <li><b>特征</b>主次分明，一眼看出<b>归属关系</b></li>
+          <li><b>要点</b>分支数量控制在 <b>4–6 个</b>，连线必须指向清晰</li>
+        </ul>
+        <div class="spec-tags"><span>能力拆解</span><span>主题分支</span><span>目标分解</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">11</span><span class="bar"></span><span class="t">总分辐射 · 演示</span></div>
+    <div class="radial">
+      <svg viewBox="0 0 800 480" preserveAspectRatio="none">
+        <line x1="400" y1="240" x2="400" y2="60" stroke="#111" stroke-width="2"/>
+        <line x1="400" y1="240" x2="80" y2="240" stroke="#111" stroke-width="2"/>
+        <line x1="400" y1="240" x2="720" y2="240" stroke="#111" stroke-width="2"/>
+        <line x1="400" y1="240" x2="200" y2="420" stroke="#111" stroke-width="2"/>
+        <line x1="400" y1="240" x2="600" y2="420" stroke="#111" stroke-width="2"/>
+      </svg>
+      <div class="r-center">核心主题</div>
+      <div class="r-node" style="left:50%;top:12.5%;">内容结构</div>
+      <div class="r-node" style="left:10%;top:50%;">视觉层级</div>
+      <div class="r-node red" style="left:90%;top:50%;">节奏控制</div>
+      <div class="r-node" style="left:25%;top:87.5%;">信息密度</div>
+      <div class="r-node" style="left:75%;top:87.5%;">阅读路径</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 12 对比版式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">12</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">12</div>
+        <h2 class="spec-name">对比版式</h2>
+        <div class="spec-en">CONTRAST</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>左右两个面板并置，中间用<b>符号或箭头</b>连接</li>
+          <li><b>特征</b>差异被放大，<b>选择成本</b>瞬间降低</li>
+          <li><b>要点</b>两边的条目数量与句式必须<b>严格对齐</b></li>
+        </ul>
+        <div class="spec-tags"><span>方案比选</span><span>前后变化</span><span>竞品分析</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">12</span><span class="bar"></span><span class="t">对比版式 · 演示</span></div>
+    <div class="cmp">
+      <div class="cmp-l">
+        <div class="cmp-tag">BEFORE</div>
+        <h3>传统做法</h3>
+        <ul>
+          <li>每页单独设计，风格<b>各自为政</b></li>
+          <li>没有栅格，元素位置靠手感</li>
+          <li>修改一次要重排全部页面</li>
+        </ul>
+      </div>
+      <div class="cmp-mid">→</div>
+      <div class="cmp-r">
+        <div class="cmp-tag">AFTER</div>
+        <h3>系统做法</h3>
+        <ul>
+          <li>统一栅格，<b>风格自动一致</b></li>
+          <li>版式可复用，元素位置可预测</li>
+          <li>改一处，全线同步更新</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 13 贝托便当盒版式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">13</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">13</div>
+        <h2 class="spec-name">贝托便当盒版式</h2>
+        <div class="spec-en">BENTO BOX</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>大小不一的格子拼合，像便当盒一样分区</li>
+          <li><b>特征</b>信息<b>主次自动分流</b>，大格子放结论</li>
+          <li><b>要点</b>格子之间必须有<b>统一间距</b>，否则会显得杂乱</li>
+        </ul>
+        <div class="spec-tags"><span>年度总结</span><span>数据看板</span><span>模块概览</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">13</span><span class="bar"></span><span class="t">便当盒版式 · 演示</span></div>
+    <div class="bento">
+      <div class="bn bn-a">
+        <small>OVERVIEW</small>
+        <h3>便当盒</h3>
+        <p>用不等面积的格子<br>把信息按<b style="color:#fff">重要性</b>分流</p>
+      </div>
+      <div class="bn bn-b"><small>KEY</small><h3>核心指标</h3><p>大格子承载结论</p></div>
+      <div class="bn bn-c"><small>DETAIL</small><h3>支撑细节</h3><p>小格子补充论据与解释</p></div>
+      <div class="bn bn-d"><small>DATA</small><h3>数据面板</h3><p>独立成块，便于对比</p></div>
+      <div class="bn bn-e"><small>SUMMARY</small><h3>一句收口</h3><p>横条承载总结语</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 14 斜置版式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">14</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">14</div>
+        <h2 class="spec-name">斜置版式</h2>
+        <div class="spec-en">DIAGONAL</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>用<b>倾斜的色带</b>或斜线切割页面</li>
+          <li><b>特征</b>打破水平网格的沉闷，制造<b>动势</b></li>
+          <li><b>要点</b>倾角控制在 <b>5°–12°</b>，过度倾斜会失去稳定</li>
+        </ul>
+        <div class="spec-tags"><span>活动主视觉</span><span>观点冲击</span><span>章节切换</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta on-dark"><span class="n">14</span><span class="bar"></span><span class="t">斜置版式 · 演示</span></div>
+    <div class="dg-band"></div>
+    <div class="dg-band2"></div>
+    <div class="dg-content">
+      <div class="k">DIAGONAL</div>
+      <h2>斜一点<br>秩序就有了张力</h2>
+      <p>倾角只为<b>制造动势</b>，文字依然保持水平可读</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 15 环绕式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">15</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">15</div>
+        <h2 class="spec-name">环绕式</h2>
+        <div class="spec-en">ORBIT</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>中心一个视觉核心，其余元素<b>沿圆周分布</b></li>
+          <li><b>特征</b>强调<b>同等重要</b>，没有先后顺序</li>
+          <li><b>要点</b>圆环半径要统一，节点间距必须<b>等分</b></li>
+        </ul>
+        <div class="spec-tags"><span>生态全景</span><span>能力模型</span><span>利益相关方</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">15</span><span class="bar"></span><span class="t">环绕式 · 演示</span></div>
+    <div class="orbit">
+      <svg viewBox="0 0 800 480">
+        <circle cx="400" cy="240" r="190" fill="none" stroke="#E3E3E3" stroke-width="2" stroke-dasharray="6 8"/>
+      </svg>
+      <div class="o-center">用户<br>价值中心</div>
+      <div class="o-node" style="left:73.75%;top:50%;">产品能力</div>
+      <div class="o-node" style="left:61.875%;top:84.27%;">服务体验</div>
+      <div class="o-node" style="left:38.125%;top:84.27%;">数据支撑</div>
+      <div class="o-node" style="left:26.25%;top:50%;">组织协同</div>
+      <div class="o-node" style="left:38.125%;top:15.73%;">技术底座</div>
+      <div class="o-node" style="left:61.875%;top:15.73%;">品牌认知</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 16 三角构图版 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">16</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">16</div>
+        <h2 class="spec-name">三角构图版</h2>
+        <div class="spec-en">TRIANGLE</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>三块内容呈<b>三角形</b>分布，两下一上或两上一中</li>
+          <li><b>特征</b>视觉最稳定的构图，<b>三足鼎立</b></li>
+          <li><b>要点</b>三角形必须是<b>等腰</b>，否则重心会偏</li>
+        </ul>
+        <div class="spec-tags"><span>三层模型</span><span>铁三角</span><span>因果链</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">16</span><span class="bar"></span><span class="t">三角构图 · 演示</span></div>
+    <div class="tri">
+      <svg viewBox="0 0 800 470">
+        <line x1="400" y1="60" x2="140" y2="400" stroke="#E3E3E3" stroke-width="2" stroke-dasharray="8 8"/>
+        <line x1="400" y1="60" x2="660" y2="400" stroke="#E3E3E3" stroke-width="2" stroke-dasharray="8 8"/>
+        <line x1="140" y1="400" x2="660" y2="400" stroke="#E3E3E3" stroke-width="2" stroke-dasharray="8 8"/>
+      </svg>
+      <div class="tri-node top" style="left:50%;top:12.8%;">
+        <div class="box">战略层</div>
+        <div class="cap">为什么做</div>
+      </div>
+      <div class="tri-node" style="left:17.5%;top:85%;">
+        <div class="box">执行层</div>
+        <div class="cap">怎么做</div>
+      </div>
+      <div class="tri-node" style="left:82.5%;top:85%;">
+        <div class="box">支撑层</div>
+        <div class="cap">谁来做</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 17 破框版式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">17</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">17</div>
+        <h2 class="spec-name">破框版式</h2>
+        <div class="spec-en">BREAK THE FRAME</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>核心元素<b>突破</b>既有边框或网格的约束</li>
+          <li><b>特征</b>制造<b>溢出感</b>，让观众视线被强行拉过去</li>
+          <li><b>要点</b>只让<b>一个</b>元素破框，多了就变成失控</li>
+        </ul>
+        <div class="spec-tags"><span>重点强调</span><span>视觉冲击</span><span>章节高潮</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">17</span><span class="bar"></span><span class="t">破框版式 · 演示</span></div>
+    <div class="br-frame"></div>
+    <div class="br-block">
+      <h3>破<br>框</h3>
+      <p>让一个元素<b>越界</b><br>打破可预测的秩序</p>
+    </div>
+    <div class="br-txt">
+      <h4>越界即重点</h4>
+      <p>当所有内容都规规矩矩地待在栅格里，观众的注意力就会被均匀摊薄<br>让<b>唯一一个元素</b>突破边界，注意力就会瞬间被收拢<br>破框是<b>破坏</b>，不是<b>混乱</b>，其余部分必须保持绝对规整</p>
+    </div>
+    <div class="br-red"></div>
+  </div>
+</section>
+
+<!-- ================= 18 文字主导海报版 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">18</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">18</div>
+        <h2 class="spec-name">文字主导海报版</h2>
+        <div class="spec-en">TYPOGRAPHY POSTER</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>文字本身成为画面主体，<b>字号远超常规</b></li>
+          <li><b>特征</b>抛弃图片与图形，纯粹靠<b>字体与空间</b>说话</li>
+          <li><b>要点</b>必须做<b>极端的大小对比</b>，否则只是放大标题</li>
+        </ul>
+        <div class="spec-tags"><span>开场金句</span><span>品牌态度</span><span>章节封面</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">18</span><span class="bar"></span><span class="t">文字主导海报 · 演示</span></div>
+    <div class="poster">
+      <div class="p1">版式</div>
+      <div class="p2">即<em>信息</em></div>
+      <div class="p3">LAYOUT IS INFORMATION</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 19 表格版式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">19</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">19</div>
+        <h2 class="spec-name">表格版式</h2>
+        <div class="spec-en">TABLE</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>行列对齐的网格，承载<b>多维可比数据</b></li>
+          <li><b>特征</b>信息密度最高，适合横向反复比较</li>
+          <li><b>要点</b>少用竖线，用<b>粗细横线</b>区分层级即可</li>
+        </ul>
+        <div class="spec-tags"><span>参数对比</span><span>排期计划</span><span>报价清单</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">19</span><span class="bar"></span><span class="t">表格版式 · 演示</span></div>
+    <div class="tblwrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>版式</th><th>信息密度</th><th>阅读速度</th><th>制作成本</th><th>典型场景</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>引文式</td><td>低</td><td>慢</td><td>低</td><td>开场定调</td></tr>
+          <tr class="hl"><td>多栏栅格并列版</td><td>高</td><td>快</td><td>中</td><td>要点罗列</td></tr>
+          <tr><td>矩阵四象限版</td><td>中</td><td>中</td><td>中</td><td>策略取舍</td></tr>
+          <tr><td>时间轴版式</td><td>中</td><td>中</td><td>高</td><td>发展历程</td></tr>
+          <tr><td>图表独占版式</td><td>低</td><td>快</td><td>高</td><td>数据发布</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 20 图表独占版式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">20</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">20</div>
+        <h2 class="spec-name">图表独占版式</h2>
+        <div class="spec-en">CHART FOCUS</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>图表占据<b>全部视觉面积</b>，文字只做注解</li>
+          <li><b>特征</b>数据即主角，一句话说完的事交给图形</li>
+          <li><b>要点</b>只保留<b>一个结论</b>，删掉所有多余刻度与图例</li>
+        </ul>
+        <div class="spec-tags"><span>数据发布</span><span>业绩汇报</span><span>趋势判断</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">20</span><span class="bar"></span><span class="t">图表独占 · 演示</span></div>
+    <div class="chart">
+      <div class="ch-head">
+        <h2>各类版式的使用频次</h2>
+        <div class="ch-sub">样本 n = 240 · 单位：次</div>
+      </div>
+      <div class="ch-plot">
+        <div class="ch-bar" style="height:38%;"><span>48</span></div>
+        <div class="ch-bar" style="height:56%;"><span>71</span></div>
+        <div class="ch-bar" style="height:47%;"><span>60</span></div>
+        <div class="ch-bar red" style="height:78%;"><span>99</span></div>
+        <div class="ch-bar" style="height:30%;"><span>38</span></div>
+        <div class="ch-bar" style="height:22%;"><span>28</span></div>
+      </div>
+      <div class="ch-labels">
+        <span>引文式</span>
+        <span>多栏栅格</span>
+        <span>时间轴</span>
+        <span>图表独占</span>
+        <span>卡片式</span>
+        <span>破框式</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 21 组织结构图版式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">21</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">21</div>
+        <h2 class="spec-name">组织结构图版式</h2>
+        <div class="spec-en">ORG CHART</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>自上而下的<b>树状层级</b>，用连线表示隶属</li>
+          <li><b>特征</b>汇报关系一目了然，责任边界清晰</li>
+          <li><b>要点</b>层级不超过<b>三层</b>，节点文字必须精简</li>
+        </ul>
+        <div class="spec-tags"><span>团队架构</span><span>责任矩阵</span><span>模块分层</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">21</span><span class="bar"></span><span class="t">组织结构图 · 演示</span></div>
+    <div class="org">
+      <svg viewBox="0 0 1120 480">
+        <path d="M560 52 V96" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M180 96 H940" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M180 96 V140" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M560 96 V140" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M940 96 V140" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M180 192 V245" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M90 245 H270" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M90 245 V290" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M270 245 V290" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M560 192 V245" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M470 245 H650" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M470 245 V290" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M650 245 V290" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M940 192 V245" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M850 245 H1030" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M850 245 V290" stroke="#111" stroke-width="2" fill="none"/>
+        <path d="M1030 245 V290" stroke="#111" stroke-width="2" fill="none"/>
+      </svg>
+      <div class="node root" style="left:490px;top:0;">总负责人</div>
+      <div class="node lv2" style="left:110px;top:140px;">设计中心</div>
+      <div class="node lv2" style="left:490px;top:140px;">产品中心</div>
+      <div class="node lv2" style="left:870px;top:140px;">技术中心</div>
+      <div class="node lv3" style="left:20px;top:290px;">视觉组</div>
+      <div class="node lv3" style="left:200px;top:290px;">交互组</div>
+      <div class="node lv3" style="left:400px;top:290px;">策略组</div>
+      <div class="node lv3" style="left:580px;top:290px;">增长组</div>
+      <div class="node lv3" style="left:780px;top:290px;">前端组</div>
+      <div class="node lv3" style="left:960px;top:290px;">后端组</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 22 循环闭环版式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">22</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">22</div>
+        <h2 class="spec-name">循环闭环版式</h2>
+        <div class="spec-en">LOOP / CYCLE</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>若干环节首尾相接，形成<b>闭环</b></li>
+          <li><b>特征</b>强调<b>持续迭代</b>，没有真正的终点</li>
+          <li><b>要点</b>箭头方向必须明确，环节数量建议 <b>4 个</b></li>
+        </ul>
+        <div class="spec-tags"><span>工作流程</span><span>增长飞轮</span><span>迭代机制</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">22</span><span class="bar"></span><span class="t">循环闭环 · 演示</span></div>
+    <div class="loop">
+      <svg viewBox="0 0 800 480">
+        <defs>
+          <marker id="arw" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 Z" fill="#111"/>
+          </marker>
+        </defs>
+        <path d="M427.8 82.4 A 160 160 0 0 1 557.6 212.2" fill="none" stroke="#111" stroke-width="2" marker-end="url(#arw)"/>
+        <path d="M557.6 267.8 A 160 160 0 0 1 427.8 397.6" fill="none" stroke="#111" stroke-width="2" marker-end="url(#arw)"/>
+        <path d="M372.2 397.6 A 160 160 0 0 1 242.4 267.8" fill="none" stroke="#111" stroke-width="2" marker-end="url(#arw)"/>
+        <path d="M242.4 212.2 A 160 160 0 0 1 372.2 82.4" fill="none" stroke="#111" stroke-width="2" marker-end="url(#arw)"/>
+      </svg>
+      <div class="lp-center">持续迭代</div>
+      <div class="lp-node" style="left:50%;top:16.7%;">观察</div>
+      <div class="lp-node" style="left:70%;top:50%;">设计</div>
+      <div class="lp-node" style="left:50%;top:83.3%;">验证</div>
+      <div class="lp-node" style="left:30%;top:50%;">沉淀</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 23 反白版 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">23</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">23</div>
+        <h2 class="spec-name">反白版</h2>
+        <div class="spec-en">REVERSE</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>深色底 + 浅色字，与前后页形成<b>明暗反差</b></li>
+          <li><b>特征</b>天然的分隔符，用于强调与转场</li>
+          <li><b>要点</b>整场出现<b>不超过三次</b>，否则失去强调作用</li>
+        </ul>
+        <div class="spec-tags"><span>章节分隔</span><span>核心结论</span><span>结尾金句</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="inv">
+      <div class="meta on-dark"><span class="n">23</span><span class="bar"></span><span class="t">反白版 · 演示</span></div>
+      <div class="k">REVERSE</div>
+      <div class="inv-rule"></div>
+      <h2>当全场都是白底<br><em>黑</em>就是最强的强调</h2>
+      <p>反白不是风格选择，而是<b>节奏工具</b><br>整场控制在三次以内，每一次都会成为观众的记忆锚点</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 24 卡片式 ================= -->
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">24</span><span class="bar"></span><span class="t">版式说明</span></div>
+    <div class="spec">
+      <div class="spec-l">
+        <div class="spec-num">24</div>
+        <h2 class="spec-name">卡片式</h2>
+        <div class="spec-en">CARD</div>
+      </div>
+      <div class="spec-r">
+        <ul class="spec-list">
+          <li><b>结构</b>等尺寸的<b>独立区块</b>并排，块内自成体系</li>
+          <li><b>特征</b>模块化程度最高，易于增删与复用</li>
+          <li><b>要点</b>卡片<b>高度必须一致</b>，间距必须统一</li>
+        </ul>
+        <div class="spec-tags"><span>功能矩阵</span><span>方案清单</span><span>团队介绍</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="page">
+    <div class="meta"><span class="n">24</span><span class="bar"></span><span class="t">卡片式 · 演示</span></div>
+    <div class="cards">
+      <div class="card">
+        <div class="ct">01 / STRUCTURE</div>
+        <h3>结构清晰</h3>
+        <p>每张卡片内部遵循统一的标题、正文、编号顺序</p>
+      </div>
+      <div class="card dark">
+        <div class="ct">02 / MODULAR</div>
+        <h3>模块独立</h3>
+        <p>卡片之间互不依赖，可单独增删而不会影响整体</p>
+      </div>
+      <div class="card">
+        <div class="ct">03 / CONSISTENT</div>
+        <h3>尺寸一致</h3>
+        <p>等高、等宽、等间距，任何一张都不会打破平衡</p>
+      </div>
+      <div class="card">
+        <div class="ct">04 / SCALABLE</div>
+        <h3>可扩展</h3>
+        <p>从四张到八张，只需改变栅格列数，结构不变</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/reveal.js"></script>
+<script>
+Reveal.initialize({
+  width: 1280,
+  height: 720,
+  margin: 0,
+  minScale: 0.2,
+  maxScale: 2,
+  center: false,
+  controls: true,
+  progress: true,
+  hash: true,
+  transition: 'none',
+  transitionSpeed: 'fast',
+  slideNumber: false
+});
+</script>
+</body>
+</html>

@@ -22,7 +22,7 @@ import {
 import {
   initControl, renderControl, renderChips,
 } from './control.js';
-import { loadConfigs, initSettings, renderOptions } from './settings.js';
+import { loadConfigs, initSettings, renderOptions, warmGreenConnections } from './settings.js';
 import {
   initSourceMode, enterSourceMode, leaveSourceMode, syncSourceArea,
 } from './sourcemode.js';
@@ -539,6 +539,72 @@ async function openFile() {
   }
 }
 
+/* ---------------- 只读参考 ---------------- */
+
+const REFERENCE_FILES = {
+  layout: { name: 'reveal版式.html', label: '版式参考' },
+  style: { name: 'reveal风格.html', label: '风格参考' },
+  tone: { name: 'reveal视觉层次与色调.html', label: '层次与色调参考' },
+};
+
+function hasExtRuntime() {
+  return typeof chrome !== 'undefined' && !!(chrome.runtime && chrome.runtime.getURL);
+}
+
+function referenceViewerBase() {
+  return chrome.runtime.getURL('reference-viewer.html');
+}
+
+function isReferenceTab(tab, fileName) {
+  if (!tab || !tab.url) return false;
+  const base = referenceViewerBase();
+  if (!tab.url.startsWith(base)) return false;
+  try {
+    return new URL(tab.url).searchParams.get('file') === fileName;
+  } catch (err) {
+    return false;
+  }
+}
+
+/* 只读打开内置参考文件：不影响当前编辑现场；同一参考已打开则聚焦已有标签页 */
+async function openReference(kind) {
+  const ref = REFERENCE_FILES[kind];
+  if (!ref) return false;
+  if (!hasExtRuntime()) {
+    toast('参考文件仅在扩展环境中可用', 'err', 3600);
+    return false;
+  }
+  const fileUrl = chrome.runtime.getURL(`reference/${ref.name}`);
+  let exists = false;
+  try {
+    const res = await fetch(fileUrl, { cache: 'no-store' });
+    exists = res.ok && !!(await res.text()).trim();
+  } catch (err) {
+    exists = false;
+  }
+  if (!exists) {
+    toast(`未找到 ${ref.name} · 请将其放入扩展目录 extension/reference/ 下，然后重新加载扩展`, 'err', 6000);
+    return false;
+  }
+  const viewerUrl = `${referenceViewerBase()}?file=${encodeURIComponent(ref.name)}`;
+  try {
+    const tabs = await chrome.tabs.query({});
+    const hit = tabs.find((t) => isReferenceTab(t, ref.name));
+    if (hit) {
+      await chrome.tabs.update(hit.id, { active: true });
+      if (hit.windowId != null && chrome.windows) {
+        try { await chrome.windows.update(hit.windowId, { focused: true }); } catch (err) { /* ignore */ }
+      }
+      return true;
+    }
+    await chrome.tabs.create({ url: viewerUrl, active: true });
+    return true;
+  } catch (err) {
+    window.open(viewerUrl, '_blank');
+    return true;
+  }
+}
+
 /* ---------------- 新建 ---------------- */
 
 const NEW_DECK_NAME = '未命名演示.html';
@@ -923,6 +989,8 @@ function bindStore() {
       || reason === 'files' || reason === 'reparse') {
       scheduleDraftSave();
     }
+    /* 打开文件或切页时提前预热已授权模型源的连接（内部有去重与冷却） */
+    if (reason === 'project' || reason === 'current') warmGreenConnections();
     switch (reason) {
       case 'project':
       case 'restore':
@@ -1007,6 +1075,9 @@ function bindStore() {
 function bindToolbar() {
   $('#newFileBtn').addEventListener('click', newFile);
   $('#openFileBtn').addEventListener('click', openFile);
+  $('#layoutRefBtn').addEventListener('click', () => openReference('layout'));
+  $('#styleRefBtn').addEventListener('click', () => openReference('style'));
+  $('#toneRefBtn').addEventListener('click', () => openReference('tone'));
   $('#saveBtn').addEventListener('click', saveToSource);
   $('#presentBtn').addEventListener('click', () => openPresenter(state.currentId));
   $('#undoBtn').addEventListener('click', () => undo());
@@ -1192,6 +1263,9 @@ async function boot() {
     openOptions();
     return;
   }
+
+  /* 编辑器启动即预热一次，避免首次点【重构此页】才新建连接 */
+  warmGreenConnections();
 
   if (!isFsaAvailable()) {
     toast('当前浏览器不支持 File System Access，请使用 Edge / Chrome 114+', 'err', 4200);

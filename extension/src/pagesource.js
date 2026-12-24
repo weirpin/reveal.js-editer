@@ -9,13 +9,37 @@ import { sectionSource } from './serialize.js';
 import { findSectionRange, parseSectionFragment, fragmentTitle } from './parse.js';
 import { chatStream, stageLabel, ChatError } from './api.js';
 import {
-  getGreenModels, activePrompt,
+  getGreenModels, activePrompt, warmGreenConnections,
 } from './settings.js';
 import { mountSlide, slideSize, setFragmentsVisible, applyFitText } from './slide.js';
 import { guardRefactorResult, detectDeckEnvironment } from './refactor-guard.js';
 
 /* 当前页的多模型重构结果：每项对应一个模型的一份成果 */
 let aiRun = null;
+
+/* 等待期间每秒刷新已用时间，避免思考阶段没有新数据块时界面计时停住 */
+let aiTicker = null;
+function stopAiTicker() {
+  if (aiTicker) {
+    clearInterval(aiTicker);
+    aiTicker = null;
+  }
+}
+function ensureAiTicker() {
+  if (aiTicker) return;
+  aiTicker = setInterval(() => {
+    if (!aiRun) {
+      stopAiTicker();
+      return;
+    }
+    const active = aiRun.results.some((x) => x.status === 'run' || x.status === 'queued');
+    if (!active) {
+      stopAiTicker();
+      return;
+    }
+    renderAiPane();
+  }, 500);
+}
 
 /* 归一化所需的宿主环境：画布尺寸 + 文稿内全局样式（可能把 section padding 清零） */
 function guardEnv() {
@@ -329,8 +353,13 @@ function newResult(item) {
     status: 'queued',
     stage: '',
     stageAt: 0,
+    startedAt: 0,
     chars: 0,
+    thinkingChars: 0,
     ttfb: 0,
+    connectMs: 0,
+    firstTokenMs: 0,
+    thinkingMs: 0,
     duration: 0,
     url: '',
     text: '',
@@ -339,6 +368,7 @@ function newResult(item) {
     controller: null,
     picked: false,
     retried: false,
+    retryReason: '',
   };
 }
 
@@ -351,7 +381,9 @@ function statusMeta(r) {
   if (r.status === 'cancel') return { cls: 'cancel', meta: '已取消' };
   if (r.status === 'run') {
     const tag = r.retried ? '重试中 · ' : '';
-    return { cls: 'run', meta: `${tag}${r.chars ? `${r.chars} 字` : stageLabel(r.stage)}` };
+    if (r.stage === 'thinking') return { cls: 'run', meta: `${tag}思考中 ${r.thinkingChars} 字` };
+    if (r.stage === 'stream') return { cls: 'run', meta: `${tag}${r.chars} 字` };
+    return { cls: 'run', meta: `${tag}${stageLabel(r.stage)}` };
   }
   return { cls: '', meta: '排队中' };
 }
@@ -414,9 +446,17 @@ function renderAiPane() {
   if (!r || !stateEl || !stage) return;
 
   if (note) {
-    note.textContent = r.status === 'ok'
-      ? `${r.label} · 首字节 ${(r.ttfb / 1000).toFixed(1)}s · 总耗时 ${(r.duration / 1000).toFixed(1)}s · ${r.chars} 字`
-      : `${r.label} · ${r.status === 'run' ? stageLabel(r.stage) : ''}`;
+    if (r.status === 'ok') {
+      const bits = [r.label];
+      if (r.connectMs) bits.push(`连接 ${(r.connectMs / 1000).toFixed(1)}s`);
+      if (r.ttfb) bits.push(`首字 ${(r.ttfb / 1000).toFixed(1)}s`);
+      if (r.thinkingChars) bits.push(`思考 ${r.thinkingChars} 字${r.thinkingMs ? ` ${(r.thinkingMs / 1000).toFixed(1)}s` : ''}`);
+      bits.push(`总耗时 ${(r.duration / 1000).toFixed(1)}s`);
+      bits.push(`${r.chars} 字`);
+      note.textContent = bits.join(' · ');
+    } else {
+      note.textContent = `${r.label} · ${r.status === 'run' ? stageLabel(r.stage) : ''}`;
+    }
   }
   if (retryBtn) retryBtn.hidden = !(r.status === 'err' || r.status === 'cancel');
   if (applyBtn) applyBtn.disabled = r.status !== 'ok';
@@ -438,21 +478,41 @@ function renderAiPane() {
   stateEl.className = `ai-state show ${r.status === 'err' ? 'err' : r.status === 'cancel' ? 'cancel' : 'run'}`;
 
   if (r.status === 'queued' || r.status === 'run') {
-    const elapsed = r.stageAt ? ((Date.now() - r.stageAt) / 1000).toFixed(1) : '0.0';
-    const pct = r.chars
-      ? Math.min(96, 12 + r.chars / 12)
-      : (r.stage === 'connect' ? 8 : r.stage === 'ttfb' ? 20 : 35);
+    const elapsed = r.startedAt ? ((Date.now() - r.startedAt) / 1000).toFixed(1) : '0.0';
+    let title = '排队等待中';
+    let msg = '等待空闲模型开始生成';
+    let pct = 4;
+    if (r.status === 'run') {
+      if (r.stage === 'thinking') {
+        title = `模型思考中 · 已思考 ${r.thinkingChars} 字`;
+        msg = '模型正在深度思考，思考完成后会自动开始输出正文';
+        pct = Math.min(30, 12 + r.thinkingChars / 40);
+      } else if (r.stage === 'stream') {
+        title = `接收输出 · 已收 ${r.chars} 字`;
+        msg = '模型正在输出，完成后预览会自动出现';
+        pct = Math.min(96, 30 + r.chars / 12);
+      } else if (r.stage === 'ttfb') {
+        title = '已连接 · 等待模型响应';
+        msg = '连接已建立，等待模型开始输出；若模型先思考，会实时显示已思考字数';
+        pct = 8;
+      } else {
+        title = '已发出请求 · 等待模型响应';
+        msg = '请求已发送，正在等待模型服务返回响应；若模型先思考，会实时显示已思考字数';
+        pct = 4;
+      }
+    }
+    const retryLine = r.retried && r.retryReason
+      ? `上次失败：${esc(r.retryReason)}，已自动重试<br>`
+      : '';
     stateEl.innerHTML = `
       <div class="ai-state-head">${icon('refresh', 'sm')}
-        <span>${r.status === 'queued' ? '排队等待中' : `${stageLabel(r.stage)}…`}${r.retried ? '（第 2 次尝试）' : ''}</span>
+        <span>${title}${r.retried ? '（第 2 次尝试）' : ''}</span>
       </div>
       <div class="ai-progress">
         <div class="ai-progress-bar"><i style="width:${pct.toFixed(0)}%"></i></div>
-        <span>${elapsed}s${r.chars ? ` · 已收 ${r.chars} 字` : ''}</span>
+        <span>${elapsed}s</span>
       </div>
-      <div class="ai-state-msg">${r.chars
-    ? '模型正在输出，完成后预览会自动出现'
-    : '已发出请求，等待模型响应。连接上限 20s、首字上限 180s、输出空闲上限 90s；只要模型持续输出就不会超时'}</div>`;
+      <div class="ai-state-msg">${retryLine}${msg}</div>`;
     return;
   }
 
@@ -469,11 +529,13 @@ function renderAiPane() {
   if (e.stage) facts.push(['失败阶段', stageLabel(e.stage)]);
   if (e.httpStatus) facts.push(['HTTP 状态', String(e.httpStatus)]);
   if (e.duration) facts.push(['已耗时', `${(e.duration / 1000).toFixed(1)}s`]);
-  if (e.ttfb) facts.push(['首字节', `${(e.ttfb / 1000).toFixed(1)}s`]);
+  if (r.connectMs) facts.push(['连接耗时', `${(r.connectMs / 1000).toFixed(1)}s`]);
+  if (e.ttfb) facts.push(['首字', `${(e.ttfb / 1000).toFixed(1)}s`]);
   if (e.url) facts.push(['请求地址', e.url]);
   facts.push(['模型', r.model]);
   facts.push(['配置', r.cfg.title]);
   if (r.chars) facts.push(['已收到', `${r.chars} 字`]);
+  if (r.thinkingChars) facts.push(['已思考', `${r.thinkingChars} 字`]);
   if (e.retried) facts.push(['自动重试', '已重试 1 次仍失败']);
 
   stateEl.innerHTML = `
@@ -488,7 +550,16 @@ async function runOne(run, r, messages) {
   r.status = 'run';
   r.stage = 'connect';
   r.stageAt = Date.now();
+  r.startedAt = Date.now();
   r.chars = 0;
+  r.thinkingChars = 0;
+  r.connectMs = 0;
+  r.firstTokenMs = 0;
+  r.thinkingMs = 0;
+  r.ttfb = 0;
+  r.duration = 0;
+  r.retryReason = '';
+  r.lastPaint = 0;
   r.text = '';
   r.frag = null;
   r.error = null;
@@ -496,6 +567,7 @@ async function runOne(run, r, messages) {
   r.retried = false;
   r.controller = new AbortController();
   const stale = () => aiRun !== run;
+  ensureAiTicker();
   renderAiAll();
 
   const attempt = async () => {
@@ -507,11 +579,22 @@ async function runOne(run, r, messages) {
         r.stageAt = Date.now();
         renderAiAll();
       },
-      onChunk: (text) => {
+      onThinking: (text, meta) => {
+        if (stale()) return;
+        r.thinkingChars = meta && meta.thinkingChars != null ? meta.thinkingChars : text.length;
+        r.stage = 'thinking';
+        /* 限频刷新，避免高频重绘拖慢页面 */
+        const now = Date.now();
+        if (!r.lastPaint || now - r.lastPaint > 200) {
+          r.lastPaint = now;
+          renderAiAll();
+        }
+      },
+      onChunk: (text, firstChunkAt, meta) => {
         if (stale()) return;
         r.text = text;
         r.chars = text.length;
-        /* 限频刷新，避免高频重绘拖慢页面 */
+        if (meta && meta.thinkingChars != null) r.thinkingChars = meta.thinkingChars;
         const now = Date.now();
         if (!r.lastPaint || now - r.lastPaint > 200) {
           r.lastPaint = now;
@@ -523,16 +606,23 @@ async function runOne(run, r, messages) {
     r.ttfb = res.ttfb;
     r.duration = res.duration;
     r.url = res.url;
+    r.connectMs = res.connectMs || 0;
+    r.firstTokenMs = res.firstTokenMs || 0;
+    r.thinkingMs = res.thinkingMs || 0;
+    if (res.thinkingChars) r.thinkingChars = res.thinkingChars;
     r.text = res.text;
     r.chars = res.text.length;
     if (!res.text) {
-      throw new ChatError('模型返回内容为空', {
+      const onlyThinking = !!res.thinkingChars;
+      throw new ChatError(onlyThinking ? '模型只返回了思考内容，没有正文' : '模型返回内容为空', {
         kind: 'empty',
         stage: 'parse',
         url: res.url,
         duration: res.duration,
         ttfb: res.ttfb,
-        hint: '可能被内容过滤拦截，或返回格式与接口类型不匹配；可降低要求后重试',
+        hint: onlyThinking
+          ? '模型思考后没有给出正文，可能被内容过滤或达到长度限制；可直接点「重试此模型」'
+          : '可能被内容过滤拦截，或返回格式与接口类型不匹配；可降低要求后重试',
       });
     }
     const frag = parseSectionFragment(stripFence(res.text));
@@ -555,16 +645,25 @@ async function runOne(run, r, messages) {
     try {
       r.frag = await attempt();
     } catch (err) {
-      /* 超时类失败自动重试一次：限流、冷启动、排队多半能救回来 */
-      const retryable = err && err.kind === 'timeout' && !stale();
+      /* 仅网络异常与服务端 5xx 自动重试一次；推理思考导致的超时不盲目重发，避免等待翻倍 */
+      const retryable = err && !stale() && !r.retried && (
+        err.kind === 'network'
+        || (err.kind === 'http' && [502, 503, 504].includes(err.httpStatus))
+      );
       if (!retryable) throw err;
       r.retried = true;
+      r.retryReason = String(err.message || '网络异常').slice(0, 120);
       r.status = 'run';
       r.stage = 'connect';
       r.stageAt = Date.now();
       r.chars = 0;
+      r.thinkingChars = 0;
+      r.connectMs = 0;
+      r.firstTokenMs = 0;
+      r.thinkingMs = 0;
       r.text = '';
       r.error = null;
+      r.lastPaint = 0;
       r.controller = new AbortController();
       renderAiAll();
       r.frag = await attempt();
@@ -603,6 +702,7 @@ async function runOne(run, r, messages) {
 }
 
 function finishAiRun(run) {
+  stopAiTicker();
   const ok = run.results.filter((r) => r.status === 'ok').length;
   const fail = run.results.filter((r) => r.status === 'err').length;
   const cancel = run.results.filter((r) => r.status === 'cancel').length;
@@ -796,6 +896,7 @@ export function applyAi() {
 }
 
 export function discardAi() {
+  stopAiTicker();
   if (aiRun) {
     aiRun.results.forEach((r) => {
       if (r.controller) {
@@ -1001,6 +1102,8 @@ export function initPageSource() {
   initLocalPrompt();
   const runBtn = $('#aiRun');
   if (runBtn) {
+    /* 悬停即预热连接：点击时可直接复用已建立的连接 */
+    runBtn.addEventListener('pointerenter', () => { warmGreenConnections(); });
     runBtn.addEventListener('click', () => {
       if (isMultiSelect()) {
         runMergeAi();

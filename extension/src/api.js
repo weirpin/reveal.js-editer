@@ -1,9 +1,9 @@
 /* 模型 API 适配：检测、模型列表、流式对话 */
 
 /* 分阶段看门狗：只要模型在持续输出，就永远不会被判超时
-   connect 发请求→收到响应头；ttfb 响应头→第一个数据块；idle 相邻数据块间隔；total 全流程兜底
-   默认按本地大模型（如 qwen3:14b）放宽，云端小模型也够用 */
-const CONNECT_TIMEOUT = 20000;
+   connect 发请求→收到响应头；ttfb 响应头→第一个数据块；thinking 思考块阶段；idle 相邻数据块间隔；total 全流程兜底
+   推理模型首字前会先思考数秒到数十秒，connect 放宽到 60s，避免网关缓冲响应头时被误杀并重试 */
+const CONNECT_TIMEOUT = 60000;
 const TTFB_TIMEOUT = 180000;
 const IDLE_TIMEOUT = 90000;
 const TOTAL_TIMEOUT = 900000;
@@ -27,8 +27,9 @@ export class ChatError extends Error {
 }
 
 const STAGE_LABEL = {
-  connect: '建立连接',
-  ttfb: '等待首字',
+  connect: '发送请求',
+  ttfb: '等待响应',
+  thinking: '模型思考中',
   stream: '接收输出',
   request: '请求被拒',
   parse: '解析结果',
@@ -221,54 +222,137 @@ async function errorText(res) {
   }
 }
 
-function extractText(line, type) {
-  let payload = line.trim();
-  if (!payload) return '';
-  if (payload.startsWith('data:')) payload = payload.slice(5).trim();
-  if (!payload || payload === '[DONE]') return '';
-  if (!payload.startsWith('{') && !payload.startsWith('[')) return '';
-  let json;
-  try { json = JSON.parse(payload); } catch (err) { return ''; }
-  if (type === 'ollama') return json.message?.content || json.response || '';
-  if (type === 'anthropic') {
-    if (json.type === 'content_block_delta') return json.delta?.text || '';
-    return '';
+/* 流式片段统一成 { kind: 'thinking' | 'content', text }：
+   思考类字段只用于展示“已思考 N 字”进度，不混入最终正文 */
+function textOf(value) {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) {
+    return value.map((v) => {
+      if (typeof v === 'string') return v;
+      if (v && typeof v.text === 'string') return v.text;
+      return '';
+    }).join('');
   }
-  if (type === 'gemini') {
-    const parts = json.candidates?.[0]?.content?.parts;
-    return Array.isArray(parts) ? parts.map((p) => p.text || '').join('') : '';
-  }
-  return json.choices?.[0]?.delta?.content || json.choices?.[0]?.message?.content || '';
+  return '';
 }
 
-async function* streamLines(res, type) {
+function pushPart(parts, kind, value) {
+  const text = textOf(value);
+  if (text) parts.push({ kind, text });
+}
+
+function collectParts(json, type, parts) {
+  if (Array.isArray(json)) {
+    json.forEach((item) => collectParts(item, type, parts));
+    return;
+  }
+  if (!json || typeof json !== 'object') return;
+  if (type === 'ollama') {
+    const msg = json.message || json;
+    pushPart(parts, 'thinking', msg.thinking || json.thinking);
+    pushPart(parts, 'content', msg.content || json.response);
+    return;
+  }
+  if (type === 'anthropic') {
+    if (json.type === 'content_block_delta') {
+      const d = json.delta || {};
+      if (d.type === 'thinking_delta') pushPart(parts, 'thinking', d.thinking);
+      else pushPart(parts, 'content', d.text);
+      return;
+    }
+    if (json.type === 'content_block_start' && json.content_block) {
+      const block = json.content_block;
+      if (block.type === 'thinking') pushPart(parts, 'thinking', block.thinking);
+      else pushPart(parts, 'content', block.text);
+      return;
+    }
+    if (Array.isArray(json.content)) {
+      json.content.forEach((block) => {
+        if (!block) return;
+        if (block.type === 'thinking') pushPart(parts, 'thinking', block.thinking);
+        else if (block.type === 'text' || block.text) pushPart(parts, 'content', block.text);
+      });
+    }
+    return;
+  }
+  if (type === 'gemini') {
+    const list = Array.isArray(json.candidates) ? json.candidates : [];
+    list.forEach((cand) => {
+      const arr = cand && cand.content && cand.content.parts;
+      if (!Array.isArray(arr)) return;
+      arr.forEach((p) => {
+        if (!p) return;
+        pushPart(parts, p.thought ? 'thinking' : 'content', p.text);
+      });
+    });
+    return;
+  }
+  const choices = Array.isArray(json.choices) ? json.choices : [];
+  choices.forEach((choice) => {
+    const d = (choice && (choice.delta || choice.message)) || {};
+    pushPart(parts, 'thinking', d.reasoning_content);
+    pushPart(parts, 'thinking', d.reasoning_text);
+    pushPart(parts, 'thinking', d.reasoning);
+    pushPart(parts, 'thinking', d.thinking);
+    pushPart(parts, 'content', d.content);
+  });
+}
+
+function extractParts(line, type) {
+  let payload = String(line || '').trim();
+  if (!payload) return [];
+  if (payload.startsWith('data:')) payload = payload.slice(5).trim();
+  if (!payload || payload === '[DONE]') return [];
+  if (!payload.startsWith('{') && !payload.startsWith('[')) return [];
+  let json;
+  try { json = JSON.parse(payload); } catch (err) { return []; }
+  const parts = [];
+  collectParts(json, type, parts);
+  return parts;
+}
+
+async function* streamParts(res, type) {
   if (!res.body) {
     const text = await res.text();
-    try {
-      const json = JSON.parse(text);
-      const whole = extractText(JSON.stringify(json), type);
-      if (whole) yield whole;
-    } catch (err) { /* ignore */ }
+    let yielded = false;
+    for (const line of text.split(/\r?\n/)) {
+      for (const part of extractParts(line, type)) {
+        yielded = true;
+        yield part;
+      }
+    }
+    if (!yielded) {
+      for (const part of extractParts(text, type)) yield part;
+    }
     return;
   }
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split(/\r?\n/);
-    buffer = lines.pop();
-    for (const line of lines) {
-      const text = extractText(line, type);
-      if (text) yield text;
+  let finished = false;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) {
+        finished = true;
+        break;
+      }
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop();
+      for (const line of lines) {
+        for (const part of extractParts(line, type)) yield part;
+      }
     }
-  }
-  buffer += decoder.decode();
-  if (buffer.trim()) {
-    const text = extractText(buffer, type);
-    if (text) yield text;
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      for (const part of extractParts(buffer, type)) yield part;
+    }
+  } finally {
+    /* 调用方提前 break（如检测只取正文首字）时取消底层流，避免连接悬挂 */
+    if (!finished) {
+      try { await reader.cancel(); } catch (err) { /* ignore */ }
+    }
   }
 }
 
@@ -327,10 +411,10 @@ async function requestChat(cfg, model, messages, { stream = true, signal, onStag
     clearTimeout(totalTimer);
     if (canceledByUser) throw fail('已取消', { kind: 'canceled', stage: 'canceled' });
     if (timedOutBy === 'connect') {
-      throw fail(`连接超时（${CONNECT_TIMEOUT / 1000}s 内没收到响应头）`, {
+      throw fail(`请求超时（${CONNECT_TIMEOUT / 1000}s 内没收到服务端响应头）`, {
         kind: 'timeout',
         stage: 'connect',
-        hint: '服务没连上：确认本地模型已启动（如 ollama serve）、API URL 正确、配置页点「检测」能通过',
+        hint: '服务没响应：确认 API URL 正确、配置页点「检测」能通过；推理模型思考较久时可能超过上限，可稍后重试',
       });
     }
     if (timedOutBy === 'total') {
@@ -344,8 +428,9 @@ async function requestChat(cfg, model, messages, { stream = true, signal, onStag
     );
   }
 
-  /* 响应头已到达：连接阶段结束，后续交给首字/空闲看门狗 */
+  /* 响应头已到达：连接阶段结束，后续交给首字/思考/空闲看门狗 */
   clearTimeout(connectTimer);
+  const headersAt = Math.round(performance.now() - started);
 
   if (!res.ok) {
     const detail = await errorText(res);
@@ -358,6 +443,9 @@ async function requestChat(cfg, model, messages, { stream = true, signal, onStag
       hint: httpHint(res.status),
     });
   }
+
+  /* 响应头已回但正文还没到：明确进入「等待响应」阶段，不再停留在发送请求 */
+  notify('ttfb');
 
   /* 首字看门狗：响应头到第一个数据块；read 阶段由 chatStream 负责重置 */
   let phaseTimer = setTimeout(() => {
@@ -388,6 +476,7 @@ async function requestChat(cfg, model, messages, { stream = true, signal, onStag
     res,
     url,
     started,
+    headersAt,
     fail,
     notify,
     arm,
@@ -403,42 +492,70 @@ async function requestChat(cfg, model, messages, { stream = true, signal, onStag
   };
 }
 
-/* 流式对话：逐块回调，便于界面显示实时进度 */
+/* 流式对话：逐块回调，便于界面显示实时进度
+   onThinking(thinkingText, meta) 处理思考块，onChunk(text, ttfb, meta) 处理正文块
+   meta = { thinkingChars, contentChars, elapsed } */
 export async function chatStream(cfg, model, messages, options = {}) {
   const ctx = await requestChat(cfg, model, messages, {
     stream: true,
     signal: options.signal,
     onStage: options.onStage,
   });
+  const type = apiType(cfg);
   let text = '';
+  let thinking = '';
+  let firstTokenAt = 0;
   let firstChunkAt = 0;
+  let firstThinkingAt = 0;
   try {
-    for await (const chunk of streamLines(ctx.res, apiType(cfg))) {
-      if (!firstChunkAt) {
-        firstChunkAt = Math.round(performance.now() - ctx.started);
-        ctx.notify('stream');
+    for await (const part of streamParts(ctx.res, type)) {
+      const at = Math.round(performance.now() - ctx.started);
+      if (!firstTokenAt) {
+        firstTokenAt = at;
+        ctx.notify(part.kind === 'thinking' ? 'thinking' : 'stream');
       }
-      /* 每收到一块就重置空闲看门狗：只要模型在吐字，就永不超时 */
+      /* 每收到一块（含思考块）就重置空闲看门狗：只要模型在吐字，就永不超时 */
       ctx.arm('idle');
-      text += chunk;
-      if (typeof options.onChunk === 'function') options.onChunk(text, firstChunkAt);
-    }
-    if (!text.trim()) {
-      try {
-        const raw = await ctx.res.clone().text();
-        const fallback = extractText(raw, apiType(cfg));
-        if (fallback) text = fallback;
-      } catch (err) { /* 流已被消费，忽略 */ }
+      if (part.kind === 'thinking') {
+        if (!firstThinkingAt) firstThinkingAt = at;
+        thinking += part.text;
+        if (typeof options.onThinking === 'function') {
+          options.onThinking(thinking, {
+            thinkingChars: thinking.length,
+            contentChars: text.length,
+            elapsed: at,
+          });
+        }
+        continue;
+      }
+      if (!firstChunkAt) {
+        firstChunkAt = at;
+        if (ctx.getStage() !== 'stream') ctx.notify('stream');
+      }
+      text += part.text;
+      if (typeof options.onChunk === 'function') {
+        options.onChunk(text, firstChunkAt, {
+          thinkingChars: thinking.length,
+          contentChars: text.length,
+          elapsed: at,
+        });
+      }
     }
     if (options.signal && options.signal.aborted) {
       throw new ChatError('已取消', {
         kind: 'canceled', stage: 'canceled', url: ctx.url, duration: Math.round(performance.now() - ctx.started),
       });
     }
+    const duration = Math.round(performance.now() - ctx.started);
     return {
       text: text.trim(),
+      thinking: thinking.trim(),
       ttfb: firstChunkAt,
-      duration: Math.round(performance.now() - ctx.started),
+      firstTokenMs: firstTokenAt,
+      connectMs: ctx.headersAt,
+      thinkingChars: thinking.length,
+      thinkingMs: firstThinkingAt && firstChunkAt ? Math.max(0, firstChunkAt - firstThinkingAt) : 0,
+      duration,
       url: ctx.url,
     };
   } catch (err) {
@@ -455,20 +572,20 @@ export async function chatStream(cfg, model, messages, options = {}) {
     if (timedOut === 'idle') {
       throw ctx.fail(`输出中断（相邻数据块间隔超过 ${IDLE_TIMEOUT / 1000}s）`, {
         kind: 'timeout',
-        stage: 'stream',
-        raw: text.slice(-300),
-        hint: `模型输出到一半停了，已收到 ${text.length} 字。可能是模型卡住、显存溢出或连接被代理切断；直接点「重试此模型」通常能恢复`,
+        stage: ctx.getStage(),
+        raw: (text || thinking).slice(-300),
+        hint: `模型输出到一半停了，已收到 ${text.length} 字${thinking.length ? `（另有思考 ${thinking.length} 字）` : ''}。可能是模型卡住、显存溢出或连接被代理切断；直接点「重试此模型」通常能恢复`,
       });
     }
     if (timedOut === 'total') {
       throw ctx.fail(`总时长超时（${TOTAL_TIMEOUT / 1000}s）`, {
         kind: 'timeout',
         stage: ctx.getStage(),
-        raw: text.slice(-300),
+        raw: (text || thinking).slice(-300),
         hint: `已收到 ${text.length} 字仍没结束，建议精简该页内容或换更快的模型`,
       });
     }
-    throw ctx.fail(`接收输出中断：${friendlyError(err)}`, { kind: 'stream', stage: ctx.getStage(), raw: text.slice(-400) });
+    throw ctx.fail(`接收输出中断：${friendlyError(err)}`, { kind: 'stream', stage: ctx.getStage(), raw: (text || thinking).slice(-400) });
   } finally {
     ctx.cleanup();
   }
@@ -479,10 +596,11 @@ export async function chatComplete(cfg, model, messages, options = {}) {
   return res.text;
 }
 
+/* 检测模型可用性：以「正文首字」为准，避免推理模型思考块让首字节虚低 */
 export async function testModel(cfg, model) {
   const started = performance.now();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
+  const timer = setTimeout(() => controller.abort(), 60000);
   try {
     const type = apiType(cfg);
     const url = type === 'gemini' ? geminiChatUrl(cfg, model) : chatEndpoint(cfg);
@@ -493,18 +611,27 @@ export async function testModel(cfg, model) {
       signal: controller.signal,
     });
     if (!res.ok) throw new Error(`${res.status} ${await errorText(res)}`);
+    let firstChunk = 0;
     let ttfb = 0;
     if (res.body) {
-      const reader = res.body.getReader();
-      const { value } = await reader.read();
-      ttfb = performance.now() - started;
-      try { await reader.cancel(); } catch (err) { /* ignore */ }
-      if (!value) throw new Error('没有收到数据');
+      for await (const part of streamParts(res, type)) {
+        if (!firstChunk) firstChunk = Math.round(performance.now() - started);
+        if (part.kind === 'content') {
+          ttfb = Math.round(performance.now() - started);
+          break;
+        }
+      }
+      if (!ttfb) throw new Error('模型没有返回正文内容');
     } else {
-      await res.text();
-      ttfb = performance.now() - started;
+      const raw = await res.text();
+      const parts = [];
+      for (const line of raw.split(/\r?\n/)) parts.push(...extractParts(line, type));
+      if (!parts.length) parts.push(...extractParts(raw, type));
+      if (!parts.some((p) => p.kind === 'content')) throw new Error('模型没有返回正文内容');
+      ttfb = Math.round(performance.now() - started);
+      firstChunk = ttfb;
     }
-    return { ok: true, ttfb: Math.round(ttfb) };
+    return { ok: true, ttfb, firstChunkTtfb: firstChunk };
   } catch (err) {
     const message = friendlyError(err);
     return { ok: false, ttfb: 0, error: message };
@@ -513,10 +640,15 @@ export async function testModel(cfg, model) {
   }
 }
 
+function modelsHeaders(cfg) {
+  const type = apiType(cfg);
+  if (type === 'anthropic') return headersFor(cfg, { stream: false });
+  return cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {};
+}
+
 export async function listModels(cfg) {
   const url = modelsEndpoint(cfg);
-  const type = apiType(cfg);
-  const headers = type === 'anthropic' ? headersFor(cfg, { stream: false }) : (cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {});
+  const headers = modelsHeaders(cfg);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
@@ -538,4 +670,47 @@ export async function listModels(cfg) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/* 连接预热：打开文件/切页/悬停按钮时对同源发轻量 GET /models
+   只提前建立 DNS/TCP/TLS/HTTP2 连接，不发送对话请求、不产生模型 token
+   同源去重 + 冷却，失败静默忽略，绝不影响编辑与重构主流程 */
+const warmState = new Map();
+const WARM_COOLDOWN = 30000;
+
+export function prewarmConfigs(cfgs) {
+  const now = Date.now();
+  const tasks = [];
+  const seen = new Set();
+  (Array.isArray(cfgs) ? cfgs : []).forEach((cfg) => {
+    if (!cfg || !cfg.url) return;
+    const url = modelsEndpoint(cfg);
+    let origin = '';
+    try { origin = new URL(url).origin; } catch (err) { return; }
+    if (!origin || seen.has(origin)) return;
+    seen.add(origin);
+    const prev = warmState.get(origin);
+    if (prev && (prev.task || now - prev.at < WARM_COOLDOWN)) return;
+    const task = (async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          headers: modelsHeaders(cfg),
+          signal: controller.signal,
+        });
+        /* 读完响应体，连接才会回到空闲池供后续 POST 复用 */
+        await res.text();
+      } catch (err) {
+        /* 预热失败静默忽略 */
+      } finally {
+        clearTimeout(timer);
+        warmState.set(origin, { at: Date.now(), task: null });
+      }
+    })();
+    warmState.set(origin, { at: now, task });
+    tasks.push(task);
+  });
+  return Promise.all(tasks);
 }

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>只读参考</title>
+  <link rel="stylesheet" href="reference/vendor/reveal.css">
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; }
+    #rvStatus, #rvError {
+      position: fixed; inset: 0; z-index: 99999;
+      display: flex; align-items: center; justify-content: center;
+      background: #0f172a; color: #e2e8f0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    }
+    .rv-card {
+      max-width: 640px; padding: 26px 32px;
+      border: 1px solid #334155; border-radius: 14px;
+      background: #111c2e;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .45);
+    }
+    .rv-tag {
+      display: inline-block; margin-bottom: 12px; padding: 2px 10px;
+      border-radius: 999px; background: rgba(147, 197, 253, .14);
+      color: #93c5fd; font-size: 12px; letter-spacing: .08em;
+    }
+    .rv-card h1 { margin: 0 0 12px; font-size: 20px; color: #f8fafc; }
+    .rv-card p { margin: 8px 0 0; font-size: 14px; line-height: 1.8; color: #cbd5e1; }
+    .rv-card .rv-path {
+      color: #93c5fd; font-family: Consolas, "Cascadia Code", monospace;
+      word-break: break-all;
+    }
+  </style>
+  <script src="reference/vendor/reveal.js"></script>
+</head>
+<body>
+  <div id="rvStatus">
+    <div class="rv-card">
+      <span class="rv-tag">只读参考</span>
+      <h1>正在加载参考内容…</h1>
+    </div>
+  </div>
+  <script type="module" src="src/reference-viewer.js"></script>
+</body>
+</html>
