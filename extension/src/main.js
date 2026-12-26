@@ -539,13 +539,11 @@ async function openFile() {
   }
 }
 
-/* ---------------- 只读参考 ---------------- */
+/* ---------------- PPT 参考（只读） ---------------- */
 
-const REFERENCE_FILES = {
-  layout: { name: 'reveal版式.html', label: '版式参考' },
-  style: { name: 'reveal风格.html', label: '风格参考' },
-  tone: { name: 'reveal视觉层次与色调.html', label: '层次与色调参考' },
-};
+const REFERENCE_DIR = 'reference';
+let refMenuOpen = false;
+let refMenuToken = 0;
 
 function hasExtRuntime() {
   return typeof chrome !== 'undefined' && !!(chrome.runtime && chrome.runtime.getURL);
@@ -566,15 +564,48 @@ function isReferenceTab(tab, fileName) {
   }
 }
 
-/* 只读打开内置参考文件：不影响当前编辑现场；同一参考已打开则聚焦已有标签页 */
-async function openReference(kind) {
-  const ref = REFERENCE_FILES[kind];
-  if (!ref) return false;
+/* 实时读取扩展包内 reference/ 顶层所有 .html 文件名（放入/删除文件后无需重载扩展） */
+function listReferenceFiles() {
+  return new Promise((resolve, reject) => {
+    if (!hasExtRuntime() || typeof chrome.runtime.getPackageDirectoryEntry !== 'function') {
+      reject(new Error('当前环境不支持读取参考目录'));
+      return;
+    }
+    chrome.runtime.getPackageDirectoryEntry((root) => {
+      if (!root) {
+        reject(new Error('无法读取扩展目录'));
+        return;
+      }
+      root.getDirectory(REFERENCE_DIR, { create: false }, (dir) => {
+        const reader = dir.createReader();
+        const names = [];
+        const readNext = () => {
+          reader.readEntries((batch) => {
+            if (!batch.length) {
+              resolve(names
+                .filter((n) => /\.html$/i.test(n) && !n.startsWith('.'))
+                .sort((a, b) => a.localeCompare(b, 'zh-CN', { numeric: true, sensitivity: 'base' })));
+              return;
+            }
+            batch.forEach((entry) => {
+              if (entry.isFile && /\.html$/i.test(entry.name) && !entry.name.startsWith('.')) names.push(entry.name);
+            });
+            readNext();
+          }, (err) => reject(new Error((err && err.message) || '读取参考目录失败')));
+        };
+        readNext();
+      }, (err) => reject(new Error((err && err.message) || '未找到参考目录')));
+    });
+  });
+}
+
+/* 只读打开参考文件：不影响当前编辑现场；同一文件已打开则聚焦已有标签页 */
+async function openReference(fileName) {
   if (!hasExtRuntime()) {
     toast('参考文件仅在扩展环境中可用', 'err', 3600);
     return false;
   }
-  const fileUrl = chrome.runtime.getURL(`reference/${ref.name}`);
+  const fileUrl = chrome.runtime.getURL(`${REFERENCE_DIR}/${fileName}`);
   let exists = false;
   try {
     const res = await fetch(fileUrl, { cache: 'no-store' });
@@ -583,13 +614,13 @@ async function openReference(kind) {
     exists = false;
   }
   if (!exists) {
-    toast(`未找到 ${ref.name} · 请将其放入扩展目录 extension/reference/ 下，然后重新加载扩展`, 'err', 6000);
+    toast(`未找到 ${fileName} · 请将其放入扩展目录 extension/reference/ 下`, 'err', 6000);
     return false;
   }
-  const viewerUrl = `${referenceViewerBase()}?file=${encodeURIComponent(ref.name)}`;
+  const viewerUrl = `${referenceViewerBase()}?file=${encodeURIComponent(fileName)}`;
   try {
     const tabs = await chrome.tabs.query({});
-    const hit = tabs.find((t) => isReferenceTab(t, ref.name));
+    const hit = tabs.find((t) => isReferenceTab(t, fileName));
     if (hit) {
       await chrome.tabs.update(hit.id, { active: true });
       if (hit.windowId != null && chrome.windows) {
@@ -603,6 +634,84 @@ async function openReference(kind) {
     window.open(viewerUrl, '_blank');
     return true;
   }
+}
+
+function closeRefMenu() {
+  if (!refMenuOpen) return;
+  refMenuOpen = false;
+  refMenuToken++;
+  $('#pptRefMenu').classList.remove('show');
+  $('#pptRefWrap').classList.remove('open');
+  $('#pptRefBtn').setAttribute('aria-expanded', 'false');
+}
+
+function refEmptyHint(parts) {
+  const box = document.createElement('div');
+  box.className = 'ref-empty';
+  parts.forEach((part, idx) => {
+    if (idx) box.appendChild(document.createElement('br'));
+    if (part && typeof part === 'object') {
+      const code = document.createElement('code');
+      code.textContent = part.code;
+      box.appendChild(code);
+    } else {
+      box.appendChild(document.createTextNode(part));
+    }
+  });
+  return box;
+}
+
+async function renderRefMenu(token) {
+  const menu = $('#pptRefMenu');
+  let files = null;
+  try {
+    files = await listReferenceFiles();
+  } catch (err) {
+    files = null;
+  }
+  if (token !== refMenuToken) return;
+  menu.replaceChildren();
+  if (files === null) {
+    menu.appendChild(refEmptyHint(['无法读取参考目录']));
+    return;
+  }
+  if (!files.length) {
+    menu.appendChild(refEmptyHint(['暂无参考文件', '请将 .html 文件放入 ', { code: 'extension/reference/' }]));
+    return;
+  }
+  files.forEach((name) => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.title = name;
+    item.setAttribute('role', 'menuitem');
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('class', 'icon sm');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#i-file');
+    icon.appendChild(use);
+    const label = document.createElement('span');
+    label.className = 'ref-name';
+    label.textContent = name.replace(/\.html$/i, '');
+    item.append(icon, label);
+    item.addEventListener('click', () => {
+      closeRefMenu();
+      openReference(name);
+    });
+    menu.appendChild(item);
+  });
+}
+
+function toggleRefMenu() {
+  if (refMenuOpen) {
+    closeRefMenu();
+    return;
+  }
+  refMenuOpen = true;
+  const token = ++refMenuToken;
+  $('#pptRefWrap').classList.add('open');
+  $('#pptRefMenu').classList.add('show');
+  $('#pptRefBtn').setAttribute('aria-expanded', 'true');
+  renderRefMenu(token);
 }
 
 /* ---------------- 新建 ---------------- */
@@ -1075,9 +1184,12 @@ function bindStore() {
 function bindToolbar() {
   $('#newFileBtn').addEventListener('click', newFile);
   $('#openFileBtn').addEventListener('click', openFile);
-  $('#layoutRefBtn').addEventListener('click', () => openReference('layout'));
-  $('#styleRefBtn').addEventListener('click', () => openReference('style'));
-  $('#toneRefBtn').addEventListener('click', () => openReference('tone'));
+  $('#pptRefBtn').addEventListener('click', toggleRefMenu);
+  document.addEventListener('pointerdown', (e) => {
+    if (!refMenuOpen) return;
+    if (e.target.closest && e.target.closest('#pptRefWrap')) return;
+    closeRefMenu();
+  }, true);
   $('#saveBtn').addEventListener('click', saveToSource);
   $('#presentBtn').addEventListener('click', () => openPresenter(state.currentId));
   $('#undoBtn').addEventListener('click', () => undo());
@@ -1152,6 +1264,10 @@ function bindKeys() {
     }
 
     if (k === 'escape') {
+      if (refMenuOpen) {
+        closeRefMenu();
+        return;
+      }
       if ($$('.overlay.show').length) {
         closeAllDialogs();
         return;

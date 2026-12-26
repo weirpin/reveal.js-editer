@@ -3,649 +3,944 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>视觉层级与色彩体系 · 设计规范演示</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/reveal.css">
+<title>14 种配色风格 · 内容体验页</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.1/dist/reveal.css">
 <style>
-/* ============ 基础 ============ */
-*{box-sizing:border-box;margin:0;padding:0;}
-html,body{height:100%;}
-body{background:#1a1a1a;}
+  :root{
+    --f: "Microsoft YaHei","微软雅黑","PingFang SC","Hiragino Sans GB",sans-serif;
+  }
+  html,body{ margin:0; padding:0; background:#101010; }
 
-.reveal{
-  font-family:"微软雅黑","Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
-  font-size:20px;color:#111;font-weight:400;
-}
-.reveal .slides{text-align:left;}
-.reveal h1,.reveal h2,.reveal h3,.reveal h4{
-  font-weight:700;margin:0;letter-spacing:0;text-transform:none;
-  line-height:1.25;color:inherit;text-shadow:none;
-}
-.reveal p{margin:0;}
-.reveal b{font-weight:700;}
-.reveal em{font-style:normal;font-weight:700;color:#E30613;}
-.reveal .progress{color:#E30613;height:3px;}
+  .reveal{ font-family:var(--f); font-size:16px; }
+  .reveal .slides{ text-align:left; }
 
-/* ============ Reveal 核心修复：正常播放 + Overview 正常 ============ */
-.reveal .slides,
-.reveal .slides > section {
-  transition: none !important;
-  -webkit-transition: none !important;
-}
+  .reveal .slides section{
+    width:1280px; height:720px;
+    padding:40px 56px;
+    box-sizing:border-box;
+    font-family:var(--f);
+    background:var(--bg,#ffffff);
+    color:var(--fg,#111111);
+    display:flex; flex-direction:column;
+    overflow:hidden;
+  }
+  .reveal .slides section h1,
+  .reveal .slides section p,
+  .reveal .slides section div{ font-family:var(--f); }
+  .reveal .slides section h1{ margin:0; text-transform:none; letter-spacing:0; }
 
-.reveal .slides > section {
-  width: 1280px !important;
-  height: 720px !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  overflow: hidden !important;
-  background: #fff !important;
-}
+  /* ---------- 头部 ---------- */
+  .s-head{
+    display:flex; align-items:center; gap:14px;
+    padding-bottom:10px;
+    border-bottom:1px solid var(--line);
+    flex-shrink:0;
+  }
+  .s-idx{
+    font-size:15px; font-weight:700; color:var(--accent);
+    letter-spacing:.10em; line-height:1;
+  }
+  .s-tag{
+    font-size:12px; color:var(--muted);
+    border:1px solid var(--line);
+    padding:3px 9px; border-radius:2px;
+    letter-spacing:.12em; line-height:1.2;
+  }
+  .s-formula{
+    margin-left:auto;
+    font-size:12px; color:var(--muted);
+    letter-spacing:.08em; line-height:1.2;
+  }
 
-/* 非 overview：只显示当前页，避免切换闪现与堆叠 */
-.reveal:not(.overview) .slides > section {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  position: absolute !important;
-  top: 0 !important;
-  left: 0 !important;
-}
+  /* ---------- 标题区 ---------- */
+  .s-titlewrap{ margin-top:20px; flex-shrink:0; }
+  .s-title{
+    font-size:40px; font-weight:700; line-height:1.15;
+    color:var(--fg); letter-spacing:.005em;
+  }
+  .s-title em{ font-style:normal; color:var(--accent); }
+  .s-sub{
+    margin-top:8px;
+    font-size:14px; color:var(--muted);
+    letter-spacing:.06em; line-height:1.4;
+  }
 
-.reveal:not(.overview) .slides > section.present {
-  display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  z-index: 2 !important;
-}
+  /* ---------- 内容区 ---------- */
+  .content-area{
+    flex:1; display:flex; gap:16px;
+    margin-top:22px; min-height:0;
+  }
+  .panel{
+    flex:1; min-width:0;
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:18px 20px;
+    display:flex; flex-direction:column;
+    background:var(--panel-bg, transparent);
+  }
+  .panel-label{
+    font-size:11px; letter-spacing:.20em;
+    color:var(--muted); margin-bottom:12px; line-height:1;
+  }
 
-/* overview：全部可见，定位交给 Reveal 自己排布网格 */
-.reveal.overview .slides > section {
-  display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  position: absolute !important;
-  overflow: visible !important;
-}
+  /* ---------- 可视化组件 ---------- */
+  .big-stat{
+    font-size:46px; font-weight:700;
+    color:var(--accent); line-height:1;
+    letter-spacing:.01em;
+  }
+  .stat-label{
+    font-size:12.5px; color:var(--muted);
+    margin-top:6px; line-height:1.5;
+  }
+  .flow-row{
+    display:flex; align-items:center; gap:8px;
+    flex-wrap:wrap; margin-top:8px;
+  }
+  .flow-step{
+    border:1px solid var(--line);
+    padding:7px 12px; border-radius:2px;
+    font-size:12.5px; color:var(--fg);
+    background:var(--flow-bg, transparent);
+    line-height:1.2;
+  }
+  .arrow{ color:var(--accent); font-size:16px; line-height:1; }
 
-/* 页面内容容器填满 section，防止绝对定位子元素塌陷/裁切 */
-.reveal .slides > section > .page,
-.reveal .slides > section > .cover {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-}
+  .bar-row{
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:9px; font-size:12px;
+  }
+  .bar-label{ width:64px; flex-shrink:0; color:var(--muted); line-height:1.2; }
+  .bar-track{
+    flex:1; height:9px;
+    background:var(--line); border-radius:2px; overflow:hidden;
+  }
+  .bar-fill{ height:100%; background:var(--accent); border-radius:2px; }
+  .bar-val{ width:38px; text-align:right; color:var(--muted); flex-shrink:0; line-height:1.2; }
 
-/* ============ 通用页面框架 ============ */
-.page{position:absolute;inset:0;width:100%;height:100%;}
-.cover{position:absolute;inset:0;width:100%;height:100%;}
+  .quote{
+    font-size:14px; line-height:1.7; color:var(--fg);
+    border-left:3px solid var(--accent);
+    padding-left:12px;
+  }
+  .list-item{
+    display:flex; gap:9px;
+    margin-bottom:9px; font-size:12.5px; line-height:1.5;
+    color:var(--fg);
+  }
+  .dot{
+    width:6px; height:6px; border-radius:50%;
+    background:var(--accent); margin-top:5px; flex-shrink:0;
+  }
+  .tag-row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .tag-chip{
+    display:inline-block; padding:3px 9px;
+    border:1px solid var(--line); border-radius:2px;
+    font-size:11.5px; color:var(--muted); line-height:1.2;
+  }
+  .swatch-line{ display:flex; gap:6px; margin-top:8px; }
+  .swatch-line span{
+    flex:1; height:28px; border-radius:2px;
+    border:1px solid var(--line);
+  }
+  .grid-demo{ display:grid; gap:8px; flex:1; min-height:0; }
+  .bento-item{
+    border:1px solid var(--line); border-radius:3px;
+    padding:10px; font-size:11.5px; color:var(--fg);
+    display:flex; flex-direction:column;
+    justify-content:center; align-items:center;
+    text-align:center; line-height:1.3;
+    background:var(--bento-bg, transparent);
+  }
 
-.meta{
-  position:absolute;top:36px;left:72px;z-index:30;
-  display:flex;align-items:center;gap:14px;
-  font-size:12px;letter-spacing:.22em;font-weight:700;
-}
-.meta .n{color:#E30613;}
-.meta .bar{width:30px;height:2px;background:#111;}
-.meta .t{color:#777;}
-.meta.on-dark .bar{background:#fff;}
-.meta.on-dark .t{color:rgba(255,255,255,.6);}
-
-/* ============ 封面 ============ */
-.cover{padding:58px 76px;display:flex;flex-direction:column;justify-content:space-between;}
-.cv-top{display:flex;align-items:center;gap:12px;font-size:13px;letter-spacing:.22em;font-weight:700;color:#111;}
-.cv-dot{width:10px;height:10px;background:#E30613;}
-.cv-main{display:flex;align-items:flex-end;gap:56px;}
-.cv-main h1{font-size:96px;line-height:1.04;letter-spacing:-.02em;}
-.cv-side{border-left:2px solid #111;padding-left:26px;padding-bottom:12px;font-size:17px;line-height:1.85;color:#555;}
-.cv-side b{color:#E30613;font-size:26px;}
-.cv-foot{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.22em;color:#999;border-top:1px solid #E3E3E3;padding-top:16px;font-weight:700;}
-
-/* ============ 目录 / 结构页 ============ */
-.agenda{position:absolute;left:72px;right:72px;top:126px;bottom:72px;display:grid;grid-template-columns:1fr 1fr;gap:36px;}
-.ag-card{border-top:4px solid #111;padding:30px 32px;background:#FAFAFA;display:flex;flex-direction:column;justify-content:space-between;}
-.ag-card.red{border-top-color:#E30613;background:#fff;border:1px solid #E3E3E3;border-top:4px solid #E30613;}
-.ag-num{font-size:14px;font-weight:700;color:#E30613;letter-spacing:.24em;}
-.ag-card h2{font-size:42px;margin-top:16px;}
-.ag-en{font-size:12px;letter-spacing:.28em;color:#999;font-weight:700;margin-top:6px;}
-.ag-list{list-style:none;margin-top:28px;display:flex;flex-direction:column;gap:14px;}
-.ag-list li{position:relative;padding-left:22px;font-size:16px;color:#444;line-height:1.6;}
-.ag-list li::before{content:"";position:absolute;left:0;top:9px;width:8px;height:8px;background:#111;}
-.ag-card.red .ag-list li::before{background:#E30613;}
-
-/* ============ 视觉层级：三层权重模型 ============ */
-.hier-wrap{position:absolute;left:72px;right:72px;top:122px;bottom:72px;display:flex;flex-direction:column;gap:26px;}
-.hier-banner{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:14px;}
-.hier-banner h2{font-size:32px;}
-.hier-banner .sub{font-size:14px;color:#777;font-weight:700;}
-.hier-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:18px;flex:1;}
-.h-box{padding:26px 26px;display:flex;flex-direction:column;justify-content:space-between;}
-.h-main{background:#111;color:#fff;}
-.h-sub{background:#F4F4F4;border:1.5px solid #E3E3E3;color:#111;}
-.h-dec{background:#fff;border:1.5px solid #111;color:#111;}
-.h-tag{font-size:12px;letter-spacing:.24em;font-weight:700;margin-bottom:18px;}
-.h-main .h-tag{color:rgba(255,255,255,.5);}
-.h-sub .h-tag,.h-dec .h-tag{color:#888;}
-.h-box h3{font-size:34px;margin-bottom:12px;}
-.h-main h3{color:#fff;font-size:40px;}
-.h-box p{font-size:15px;line-height:1.8;}
-.h-main p{color:rgba(255,255,255,.75);}
-.h-sub p,.h-dec p{color:#666;}
-.h-ratio{font-size:13px;font-weight:700;letter-spacing:.12em;margin-top:18px;}
-.h-main .h-ratio{color:#E30613;}
-.h-sub .h-ratio{color:#111;}
-.h-dec .h-ratio{color:#888;}
-
-/* ============ 视觉层级：平权 vs 分层对比 ============ */
-.cmp-hier{position:absolute;left:72px;right:72px;top:118px;bottom:70px;display:grid;grid-template-columns:1fr 1fr;gap:28px;}
-.ch-panel{border:2px solid #E3E3E3;padding:30px 32px;display:flex;flex-direction:column;justify-content:space-between;background:#FAFAFA;}
-.ch-panel.good{border-color:#111;background:#fff;}
-.ch-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E3E3E3;padding-bottom:12px;}
-.ch-badge{font-size:12px;font-weight:700;letter-spacing:.2em;color:#888;}
-.ch-panel.good .ch-badge{color:#E30613;}
-.ch-demo{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:18px 0;}
-.flat-title{font-size:19px;color:#555;font-weight:400;}
-.flat-sub{font-size:18px;color:#666;font-weight:400;}
-.flat-meta{font-size:17px;color:#777;font-weight:400;}
-.h-good-title{font-size:40px;font-weight:700;color:#111;line-height:1.2;}
-.h-good-rule{width:44px;height:4px;background:#E30613;margin:6px 0;}
-.h-good-sub{font-size:18px;color:#444;font-weight:700;line-height:1.6;}
-.h-good-meta{font-size:13px;color:#999;letter-spacing:.14em;font-weight:700;}
-.ch-note{font-size:13px;color:#666;line-height:1.65;border-top:1px solid #E3E3E3;padding-top:12px;}
-
-/* ============ 视觉层级：页面拆解标注 ============ */
-.demo-split{position:absolute;left:72px;right:72px;top:110px;bottom:70px;display:grid;grid-template-columns:1.35fr 1fr;gap:36px;align-items:stretch;}
-.page-mock{border:2px solid #111;background:#fff;position:relative;padding:36px 40px;display:flex;flex-direction:column;justify-content:space-between;}
-.pm-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.22em;color:#999;font-weight:700;}
-.pm-dot{display:inline-block;width:8px;height:8px;background:#E30613;margin-right:8px;}
-.pm-center{position:relative;padding:14px 0;}
-.pm-num{font-size:108px;font-weight:700;line-height:.95;letter-spacing:-.04em;color:#111;}
-.pm-num em{color:#E30613;}
-.pm-claim{font-size:26px;font-weight:700;margin-top:10px;}
-.pm-bot{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;border-top:1px solid #E3E3E3;padding-top:16px;}
-.pm-col b{display:block;font-size:15px;color:#111;margin-bottom:4px;}
-.pm-col span{font-size:12px;color:#777;line-height:1.6;}
-.annot{display:flex;flex-direction:column;justify-content:space-between;gap:16px;}
-.an-item{border-left:4px solid #111;padding:14px 18px;background:#F7F7F7;}
-.an-item.primary{border-left-color:#E30613;background:#111;color:#fff;}
-.an-item.primary b{color:#fff;}
-.an-item.primary p{color:rgba(255,255,255,.72);}
-.an-item.decor{border-left-color:#999;background:#fff;border:1px solid #E3E3E3;border-left:4px solid #999;}
-.an-item b{font-size:16px;display:block;margin-bottom:6px;}
-.an-item p{font-size:13px;line-height:1.65;color:#666;}
-.an-tag{font-size:11px;letter-spacing:.2em;font-weight:700;margin-bottom:4px;color:#888;}
-.an-item.primary .an-tag{color:#E30613;}
-
-/* ============ 色彩体系：配比架构 ============ */
-.color-ratio{position:absolute;left:72px;right:72px;top:118px;bottom:72px;display:flex;flex-direction:column;gap:24px;}
-.cr-bar{display:grid;grid-template-columns:64fr 22fr 14fr;height:120px;border:2px solid #111;}
-.cr-seg{display:flex;flex-direction:column;justify-content:space-between;padding:16px 20px;font-weight:700;}
-.cr-neutral{background:#F4F4F4;color:#111;}
-.cr-second{background:#2A2A2A;color:#fff;}
-.cr-primary{background:#E30613;color:#fff;}
-.cr-seg .pct{font-size:30px;line-height:1;}
-.cr-seg .lbl{font-size:12px;letter-spacing:.2em;}
-.cr-cards{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:18px;flex:1;}
-.cr-card{padding:22px 24px;border:1px solid #E3E3E3;background:#fff;display:flex;flex-direction:column;justify-content:space-between;}
-.cr-card h3{font-size:22px;margin-bottom:8px;}
-.cr-card p{font-size:14px;color:#666;line-height:1.7;}
-.swatches{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
-.sw{width:36px;height:18px;border:1px solid rgba(0,0,0,.12);}
-
-/* ============ 色彩体系：色相 vs 明度对比 ============ */
-.val-hue{position:absolute;left:72px;right:72px;top:118px;bottom:70px;display:grid;grid-template-columns:1fr 1fr;gap:28px;}
-.vh-col{border:1.5px solid #E3E3E3;padding:26px 28px;display:flex;flex-direction:column;justify-content:space-between;background:#fff;}
-.vh-col h3{font-size:24px;margin-bottom:6px;}
-.vh-desc{font-size:14px;color:#666;line-height:1.65;margin-bottom:16px;}
-.swatch-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
-.sw-box{height:78px;display:flex;align-items:flex-end;padding:10px;font-size:12px;font-weight:700;}
-.vh-note{font-size:12px;color:#777;margin-top:14px;border-top:1px solid #E3E3E3;padding-top:10px;}
-.gray-strip{display:grid;grid-template-columns:repeat(6,1fr);height:38px;margin-top:10px;border:1px solid #111;}
-.gray-strip div{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
-
-/* ============ 色彩体系：面积与阅读干扰 ============ */
-.interf{position:absolute;left:72px;right:72px;top:118px;bottom:70px;display:grid;grid-template-columns:1fr 1fr;gap:28px;}
-.if-box{border:2px solid #111;padding:24px 26px;display:flex;flex-direction:column;justify-content:space-between;}
-.if-box.bad{border-color:#E3E3E3;background:#FAFAFA;}
-.if-head{font-size:12px;font-weight:700;letter-spacing:.22em;margin-bottom:14px;}
-.if-box.good .if-head{color:#E30613;}
-.if-box.bad .if-head{color:#888;}
-.if-stage{flex:1;padding:16px;display:flex;flex-direction:column;justify-content:center;gap:12px;margin:10px 0;}
-.if-stage.noisy{background:linear-gradient(135deg,#E30613 0 50%,#0057B8 50% 100%);color:#fff;padding:18px;}
-.if-stage.noisy p{background:rgba(255,255,255,.85);color:#111;padding:8px 10px;font-size:14px;margin-bottom:8px;}
-.if-stage.calm{background:#F7F7F7;border:1px solid #E3E3E3;color:#111;padding:18px;}
-.if-stage.calm .lead{font-size:26px;font-weight:700;color:#111;}
-.if-stage.calm .lead em{color:#E30613;}
-.if-stage.calm .body{font-size:14px;color:#444;line-height:1.7;margin-top:8px;}
-.if-stage.calm .mini{display:inline-block;margin-top:10px;background:#E30613;color:#fff;font-size:12px;font-weight:700;padding:4px 10px;}
-.if-foot{font-size:13px;color:#555;line-height:1.65;}
-
-/* ============ 色彩体系：色弱友好 ============ */
-.cb-wrap{position:absolute;left:72px;right:72px;top:116px;bottom:70px;display:grid;grid-template-columns:1.15fr 1fr;gap:28px;}
-.cb-demo{border:2px solid #111;padding:24px 26px;display:flex;flex-direction:column;justify-content:space-between;}
-.cb-demo h3{font-size:20px;margin-bottom:14px;}
-.cb-pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
-.cb-mock{padding:16px;border:1px solid #E3E3E3;background:#FAFAFA;}
-.cb-mock .m-title{font-size:12px;font-weight:700;letter-spacing:.16em;color:#777;margin-bottom:12px;}
-.bad-lights{display:flex;gap:12px;}
-.bad-lights span{flex:1;height:52px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;}
-.light-red{background:#D32F2F;}
-.light-green{background:#2E7D32;}
-.good-states{display:flex;flex-direction:column;gap:10px;}
-.st-row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;font-size:14px;font-weight:700;border-left:5px solid #111;}
-.st-up{background:#111;color:#fff;border-left-color:#E30613;}
-.st-down{background:#F4F4F4;color:#111;border:1px solid #E3E3E3;border-left:5px solid #777;}
-.st-up .sym,.st-down .sym{font-size:15px;letter-spacing:.05em;}
-.gray-test{margin-top:14px;padding-top:12px;border-top:1px solid #E3E3E3;font-size:12px;color:#666;}
-.gray-test .filtered{filter:grayscale(1);display:flex;gap:10px;margin-top:8px;}
-.gray-test .filtered span{flex:1;padding:8px;text-align:center;font-weight:700;font-size:12px;border:1px solid #111;}
-.cb-rules{display:flex;flex-direction:column;justify-content:space-between;gap:14px;}
-.rule-card{background:#F7F7F7;border-left:4px solid #111;padding:14px 18px;}
-.rule-card.red{border-left-color:#E30613;background:#111;color:#fff;}
-.rule-card.red p{color:rgba(255,255,255,.75);}
-.rule-card b{display:block;font-size:15px;margin-bottom:4px;}
-.rule-card p{font-size:13px;color:#555;line-height:1.65;}
-
-/* ============ 综合实战 + 自查表 ============ */
-.final-grid{position:absolute;left:72px;right:72px;top:112px;bottom:68px;display:grid;grid-template-columns:1.25fr 1fr;gap:28px;}
-.final-card{border:2px solid #111;padding:26px 28px;display:flex;flex-direction:column;justify-content:space-between;}
-.check-list{list-style:none;display:flex;flex-direction:column;gap:14px;}
-.check-list li{border-bottom:1px solid #E3E3E3;padding-bottom:12px;font-size:15px;color:#333;line-height:1.6;}
-.check-list li b{color:#E30613;margin-right:8px;}
-.quote-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 140px;}
-.q-mark{font-size:96px;line-height:.6;color:#E30613;font-weight:700;height:50px;}
-.q-text{font-size:42px;line-height:1.55;font-weight:700;}
-.q-rule{width:60px;height:3px;background:#E30613;margin:38px 0 20px;}
-.q-by{font-size:16px;color:#444;font-weight:700;letter-spacing:.04em;}
+  /* ---------- 粗野主义特化 ---------- */
+  .brut .s-head{ border-bottom-width:3px; border-color:#000; }
+  .brut .s-tag{ border-width:2px; border-color:#000; }
+  .brut .panel{ border-width:3px; border-color:#000; border-radius:0; }
+  .brut .flow-step{ border-width:2px; border-color:#000; border-radius:0; }
+  .brut .tag-chip{ border-width:2px; border-color:#000; border-radius:0; }
 </style>
 </head>
 <body>
+
 <div class="reveal">
 <div class="slides">
 
-<!-- 01 封面 -->
-<section>
-  <div class="cover">
-    <div class="cv-top"><span class="cv-dot"></span><span>DESIGN SYSTEM · 视觉与色彩研究</span></div>
-    <div class="cv-main">
-      <h1>视觉层级<br>色彩体系</h1>
-      <div class="cv-side">
-        <b>2</b> 大核心主题<br>
-        信息优先级 · 系统化用色规范
+<!-- 01 黑白灰 + 单点红 -->
+<section class="slide"
+  style="--bg:#FFFFFF;--fg:#141414;--muted:#8C8C8C;--line:#E3E3E3;--accent:#D0021B;">
+  <div class="s-head">
+    <span class="s-idx">01</span>
+    <span class="s-tag">杂志风</span>
+    <span class="s-formula">黑白灰 + 单点红 · 克制醒目</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">少即是多，一点<em>红</em></h1>
+    <div class="s-sub">用 5% 的强调色，制造 100% 的记忆点</div>
+  </div>
+  <div class="content-area">
+    <div class="panel">
+      <div class="panel-label">视觉权重</div>
+      <div class="big-stat">5%</div>
+      <div class="stat-label">强调色面积占比<br>克制，所以醒目</div>
+      <div class="bar-row" style="margin-top:auto;">
+        <span class="bar-label">黑白灰</span>
+        <div class="bar-track"><div class="bar-fill" style="width:85%; background:#1F1F1F;"></div></div>
+        <span class="bar-val">85%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">留白</span>
+        <div class="bar-track"><div class="bar-fill" style="width:10%; background:#BDBDBD;"></div></div>
+        <span class="bar-val">10%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">正红</span>
+        <div class="bar-track"><div class="bar-fill" style="width:5%;"></div></div>
+        <span class="bar-val">5%</span>
       </div>
     </div>
-    <div class="cv-foot"><span>HIERARCHY &amp; COLOR SYSTEM / 2025</span><span>REVEAL.JS</span></div>
-  </div>
-</section>
-
-<!-- 02 目录 -->
-<section>
-  <div class="page">
-    <div class="meta"><span class="n">00</span><span class="bar"></span><span class="t">核心主题总览</span></div>
-    <div class="agenda">
-      <div class="ag-card red">
-        <div>
-          <div class="ag-num">PART 01</div>
-          <h2>视觉层级</h2>
-          <div class="ag-en">VISUAL HIERARCHY</div>
-          <ul class="ag-list">
-            <li>区分<b>主信息、辅助信息、装饰元素</b>，建立权重阶梯</li>
-            <li>一眼看清重点，避免所有元素平均用力、没有主次</li>
-            <li>通过字号、字重、色彩、空间、位置拉开层级差距</li>
-            <li>完整页面标注拆解：判断每一块该占多少权重</li>
-          </ul>
-        </div>
+    <div class="panel">
+      <div class="panel-label">信息焦点路径</div>
+      <div class="flow-row">
+        <span class="flow-step">标题</span><span class="arrow">→</span>
+        <span class="flow-step">留白</span><span class="arrow">→</span>
+        <span class="flow-step">单点强调</span><span class="arrow">→</span>
+        <span class="flow-step">记忆点</span>
       </div>
-      <div class="ag-card">
-        <div>
-          <div class="ag-num">PART 02</div>
-          <h2>色彩体系</h2>
-          <div class="ag-en">COLOR SYSTEM</div>
-          <ul class="ag-list">
-            <li><b>主色、辅助色、中性色</b>的面积配比架构</li>
-            <li>色相对比与明度对比：可读性与强调的区别</li>
-            <li>兼顾一致性、色彩面积与对阅读的干扰控制</li>
-            <li><b>色弱识别友好</b>：不单靠色相，引入明度差与冗余编码</li>
-          </ul>
-        </div>
-      </div>
+      <div class="quote" style="margin-top:auto;">大面积黑白灰负责克制<br>一抹正红负责被记住</div>
     </div>
-  </div>
-</section>
-
-<!-- 03 视觉层级：三层权重模型 -->
-<section>
-  <div class="page">
-    <div class="meta"><span class="n">01</span><span class="bar"></span><span class="t">视觉层级 · 权重模型</span></div>
-    <div class="hier-wrap">
-      <div class="hier-banner">
-        <h2>三层视觉权重：主信息 / 辅助信息 / 装饰元素</h2>
-        <div class="sub">避免平权排版 · 差异即层级</div>
-      </div>
-      <div class="hier-grid">
-        <div class="h-box h-main">
-          <div>
-            <div class="h-tag">01 / PRIMARY</div>
-            <h3>主信息</h3>
-            <p>页面唯一的视觉焦点。决定观众第一眼看到什么、记住什么。通常只允许出现<b>1 个</b>核心主张。</p>
-          </div>
-          <div class="h-ratio">视觉权重 60% · 高对比 / 大字号 / 强色块</div>
-        </div>
-        <div class="h-box h-sub">
-          <div>
-            <div class="h-tag">02 / SECONDARY</div>
-            <h3>辅助信息</h3>
-            <p>解释、支撑、数据、论据。让主信息可信，但不能抢主信息的风头。</p>
-          </div>
-          <div class="h-ratio">视觉权重 30% · 中等字号 / 次级灰阶</div>
-        </div>
-        <div class="h-box h-dec">
-          <div>
-            <div class="h-tag">03 / DECORATIVE</div>
-            <h3>装饰元素</h3>
-            <p>分割线、编号、眉标、色点、留白。负责节奏与精致度，退居背景层。</p>
-          </div>
-          <div class="h-ratio">视觉权重 10% · 细线 / 小面积点缀</div>
-        </div>
+    <div class="panel">
+      <div class="panel-label">应用示意</div>
+      <div class="list-item"><span class="dot"></span><span>主标题中的关键词用红色</span></div>
+      <div class="list-item"><span class="dot"></span><span>关键数字或图标用红色</span></div>
+      <div class="list-item"><span class="dot"></span><span>分隔线可保留黑色或灰色</span></div>
+      <div class="tag-row" style="margin-top:auto;">
+        <span class="tag-chip">纯白 #FFFFFF</span>
+        <span class="tag-chip">炭黑 #1F1F1F</span>
+        <span class="tag-chip">正红 #D0021B</span>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 04 视觉层级：平权 vs 分层 -->
-<section>
-  <div class="page">
-    <div class="meta"><span class="n">01</span><span class="bar"></span><span class="t">视觉层级 · 正反对比</span></div>
-    <div class="cmp-hier">
-      <div class="ch-panel">
-        <div class="ch-head">
-          <span class="ch-badge">BAD / 权重平均</span>
-          <span style="font-size:12px;color:#999;font-weight:700;">所有元素同一字号与灰度</span>
-        </div>
-        <div class="ch-demo">
-          <div class="flat-title">年度设计系统升级发布</div>
-          <div class="flat-sub">统一栅格与版式规范，覆盖 24 种常用场景</div>
-          <div class="flat-meta">2025 设计中心 · 内部培训材料</div>
-        </div>
-        <div class="ch-note">主标题、说明、日期全部采用相近字号与中灰色，视线没有落点，读者必须逐字扫描才能判断重点。</div>
+<!-- 02 米纸大地色系 -->
+<section class="slide"
+  style="--bg:#F4EEE3;--fg:#3E322A;--muted:#8A7A66;--line:#DCD2C0;--accent:#A97155;">
+  <div class="s-head">
+    <span class="s-idx">02</span>
+    <span class="s-tag">杂志风</span>
+    <span class="s-formula">米纸大地色系 · 温润复古</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">像翻一本<em>旧书</em></h1>
+    <div class="s-sub">奶米白打底，大地色层层递进，温润不刺眼</div>
+  </div>
+  <div class="content-area">
+    <div class="panel">
+      <div class="panel-label">阅读温度</div>
+      <div class="big-stat">78%</div>
+      <div class="stat-label">读者认为暖色纸张<br>更适合长时间阅读</div>
+      <div class="swatch-line" style="margin-top:auto;">
+        <span style="background:#F4EEE3;"></span>
+        <span style="background:#C6B393;"></span>
+        <span style="background:#A97155;"></span>
+        <span style="background:#4A3B32;"></span>
+        <span style="background:#6E6B4A;"></span>
       </div>
-      <div class="ch-panel good">
-        <div class="ch-head">
-          <span class="ch-badge">GOOD / 主次分明</span>
-          <span style="font-size:12px;color:#111;font-weight:700;">字号 / 字重 / 色彩 / 空间拉开差距</span>
-        </div>
-        <div class="ch-demo">
-          <div class="h-good-title">年度设计系统升级发布</div>
-          <div class="h-good-rule"></div>
-          <div class="h-good-sub">统一栅格与版式规范，覆盖 24 种常用场景</div>
-          <div class="h-good-meta">2025 设计中心 · INTERNAL TRAINING</div>
-        </div>
-        <div class="ch-note">主信息放大加粗，辅助信息降级，红色短横线与小字眉标只做装饰引导，一眼锁定重点。</div>
+      <div class="stat-label" style="margin-top:6px;">奶米白 → 卡其 → 陶土棕 → 深褐 → 暗橄榄绿</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">色彩层次</div>
+      <div class="bar-row">
+        <span class="bar-label">奶米白</span>
+        <div class="bar-track"><div class="bar-fill" style="width:40%; background:#F4EEE3;"></div></div>
+        <span class="bar-val">40%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">卡其</span>
+        <div class="bar-track"><div class="bar-fill" style="width:25%; background:#C6B393;"></div></div>
+        <span class="bar-val">25%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">陶土棕</span>
+        <div class="bar-track"><div class="bar-fill" style="width:20%; background:#A97155;"></div></div>
+        <span class="bar-val">20%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">深褐</span>
+        <div class="bar-track"><div class="bar-fill" style="width:10%; background:#4A3B32;"></div></div>
+        <span class="bar-val">10%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">暗橄榄</span>
+        <div class="bar-track"><div class="bar-fill" style="width:5%; background:#6E6B4A;"></div></div>
+        <span class="bar-val">5%</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">应用示意</div>
+      <div class="quote">复古纸张的柔和质感<br>来自低饱和与暖底色的配合</div>
+      <div class="list-item" style="margin-top:auto;"><span class="dot"></span><span>背景：奶米白或米纸色</span></div>
+      <div class="list-item"><span class="dot"></span><span>正文：深褐或暗橄榄绿</span></div>
+      <div class="list-item"><span class="dot"></span><span>强调：陶土棕或卡其</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 深蓝 + 灰 + 浅蓝 -->
+<section class="slide"
+  style="--bg:#0F1B2D;--fg:#FFFFFF;--muted:#9AA7B6;--line:#2A3A50;--accent:#7FA8C9;">
+  <div class="s-head">
+    <span class="s-idx">03</span>
+    <span class="s-tag">杂志风</span>
+    <span class="s-formula">深蓝 + 灰 + 浅蓝 · 冷静专业</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">理性，是一种<em>蓝</em></h1>
+    <div class="s-sub">藏青铺底，冷灰分层，浅蓝提亮，适合建筑与科技</div>
+  </div>
+  <div class="content-area">
+    <div class="panel">
+      <div class="panel-label">项目推进</div>
+      <div class="flow-row">
+        <span class="flow-step">立项</span><span class="arrow">→</span>
+        <span class="flow-step">采集</span><span class="arrow">→</span>
+        <span class="flow-step">建模</span><span class="arrow">→</span>
+        <span class="flow-step">决策</span>
+      </div>
+      <div class="big-stat" style="margin-top:auto;">3.2x</div>
+      <div class="stat-label">结构化蓝调信息<br>可信度提升示意</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">色彩配比</div>
+      <div class="bar-row">
+        <span class="bar-label">藏青</span>
+        <div class="bar-track"><div class="bar-fill" style="width:55%; background:#0F1B2D;"></div></div>
+        <span class="bar-val">55%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">深灰蓝</span>
+        <div class="bar-track"><div class="bar-fill" style="width:25%; background:#1E3049;"></div></div>
+        <span class="bar-val">25%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">冷灰</span>
+        <div class="bar-track"><div class="bar-fill" style="width:12%; background:#8A929E;"></div></div>
+        <span class="bar-val">12%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">浅灰蓝</span>
+        <div class="bar-track"><div class="bar-fill" style="width:8%; background:#C3D0DC;"></div></div>
+        <span class="bar-val">8%</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">应用示意</div>
+      <div class="list-item"><span class="dot"></span><span>深色背景降低视觉疲劳</span></div>
+      <div class="list-item"><span class="dot"></span><span>浅蓝用于数据高亮</span></div>
+      <div class="list-item"><span class="dot"></span><span>冷灰负责辅助信息</span></div>
+      <div class="tag-row" style="margin-top:auto;">
+        <span class="tag-chip">建筑</span>
+        <span class="tag-chip">科技</span>
+        <span class="tag-chip">财经</span>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 05 视觉层级：页面拆解 -->
-<section>
-  <div class="page">
-    <div class="meta"><span class="n">01</span><span class="bar"></span><span class="t">视觉层级 · 页面拆解</span></div>
-    <div class="demo-split">
-      <div class="page-mock">
-        <div class="pm-top">
-          <span><span class="pm-dot"></span>DESIGN SYSTEM REPORT</span>
-          <span>05 / 12</span>
-        </div>
-        <div class="pm-center">
-          <div class="pm-num">68<em>%</em></div>
-          <div class="pm-claim">效率提升来自统一的版式约束</div>
-        </div>
-        <div class="pm-bot">
-          <div class="pm-col"><b>减少重复决策</b><span>固定栅格与组件位置</span></div>
-          <div class="pm-col"><b>降低沟通成本</b><span>统一的层级语言</span></div>
-          <div class="pm-col"><b>保持品牌一致</b><span>色彩与字重规则可控</span></div>
-        </div>
+<!-- 04 低饱和莫兰迪同色系 -->
+<section class="slide"
+  style="--bg:#EFEAE4;--fg:#4A4543;--muted:#9A918B;--line:#DCD3CA;--accent:#C4A097;">
+  <div class="s-head">
+    <span class="s-idx">04</span>
+    <span class="s-tag">杂志风</span>
+    <span class="s-formula">低饱和莫兰迪 · 低调优雅</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">温柔，不争<em>不抢</em></h1>
+    <div class="s-sub">同浊度低饱和色彩，没有强对比，只有柔和过渡</div>
+  </div>
+  <div class="content-area">
+    <div class="panel">
+      <div class="panel-label">情绪关键词</div>
+      <div class="big-stat" style="font-size:38px;">低压力</div>
+      <div class="stat-label">视觉对比度降低<br>长时间观看更轻松</div>
+      <div class="swatch-line" style="margin-top:auto;">
+        <span style="background:#D5C3C0;"></span>
+        <span style="background:#B4A7B5;"></span>
+        <span style="background:#A9BCC6;"></span>
+        <span style="background:#C4A097;"></span>
+        <span style="background:#E4DACB;"></span>
       </div>
-      <div class="annot">
-        <div class="an-item primary">
-          <div class="an-tag">PRIMARY / 主信息</div>
-          <b>核心数字 + 核心结论</b>
-          <p>最大字号与最高明度对比，占据页面视觉中心，只保留一个主张。</p>
-        </div>
-        <div class="an-item">
-          <div class="an-tag">SECONDARY / 辅助信息</div>
-          <b>三栏支撑论据</b>
-          <p>中等字号与次级灰阶，等宽并列，用细线与主信息区隔离。</p>
-        </div>
-        <div class="an-item decor">
-          <div class="an-tag">DECORATIVE / 装饰元素</div>
-          <b>眉标、页码、红点、分割线</b>
-          <p>极小面积与低对比，提供秩序感与节奏，绝不影响正文阅读。</p>
-        </div>
+      <div class="stat-label" style="margin-top:6px;">灰粉 · 灰紫 · 雾蓝 · 豆沙 · 燕麦</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">色彩关系</div>
+      <div class="flow-row">
+        <span class="flow-step">同浊度</span><span class="arrow">→</span>
+        <span class="flow-step">低对比</span><span class="arrow">→</span>
+        <span class="flow-step">柔和过渡</span>
+      </div>
+      <div class="quote" style="margin-top:auto;">不靠撞色吸引注意力<br>靠整体氛围让人放松</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">应用示意</div>
+      <div class="list-item"><span class="dot"></span><span>背景：燕麦或灰粉</span></div>
+      <div class="list-item"><span class="dot"></span><span>卡片：雾蓝或豆沙</span></div>
+      <div class="list-item"><span class="dot"></span><span>强调：灰紫或深一度豆沙</span></div>
+      <div class="tag-row" style="margin-top:auto;">
+        <span class="tag-chip">生活美学</span>
+        <span class="tag-chip">女性品牌</span>
+        <span class="tag-chip">慢节奏</span>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 06 色彩体系：配比架构 -->
-<section>
-  <div class="page">
-    <div class="meta"><span class="n">02</span><span class="bar"></span><span class="t">色彩体系 · 面积配比架构</span></div>
-    <div class="color-ratio">
-      <div class="cr-bar">
-        <div class="cr-seg cr-neutral">
-          <span class="lbl">NEUTRAL / 中性色 · 60%–70%</span>
-          <span class="pct">64%</span>
-        </div>
-        <div class="cr-seg cr-second">
-          <span class="lbl">SECONDARY / 辅助色 · 20%–25%</span>
-          <span class="pct">22%</span>
-        </div>
-        <div class="cr-seg cr-primary">
-          <span class="lbl">PRIMARY / 主色 · 10%–15%</span>
-          <span class="pct">14%</span>
-        </div>
+<!-- 05 青蓝 + 暖橙 -->
+<section class="slide"
+  style="--bg:#F7F6F3;--fg:#2A3238;--muted:#7D8890;--line:#E0E2E1;--accent:#D08A4E;">
+  <div class="s-head">
+    <span class="s-idx">05</span>
+    <span class="s-tag">杂志风</span>
+    <span class="s-formula">青蓝 + 暖橙 · 活力互补</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">撞色，但不<em>刺眼</em></h1>
+    <div class="s-sub">压低饱和度的湖青蓝与暖陶橙，适度互补</div>
+  </div>
+  <div class="content-area">
+    <div class="panel">
+      <div class="panel-label">品牌记忆度</div>
+      <div class="big-stat">+35%</div>
+      <div class="stat-label">暖橙点缀后的<br>视觉记忆提升示意</div>
+      <div class="bar-row" style="margin-top:auto;">
+        <span class="bar-label">青蓝</span>
+        <div class="bar-track"><div class="bar-fill" style="width:70%; background:#2E6E76;"></div></div>
+        <span class="bar-val">70%</span>
       </div>
-      <div class="cr-cards">
-        <div class="cr-card">
-          <div>
-            <h3>中性色：承载阅读与秩序</h3>
-            <p>背景、正文、分割线、边框全部交给中性灰阶。占面积最大，保证页面安静、可长时间阅读。</p>
-          </div>
-          <div class="swatches">
-            <span class="sw" style="background:#FFFFFF"></span>
-            <span class="sw" style="background:#F4F4F4"></span>
-            <span class="sw" style="background:#E3E3E3"></span>
-            <span class="sw" style="background:#777777"></span>
-            <span class="sw" style="background:#111111"></span>
-          </div>
-        </div>
-        <div class="cr-card">
-          <div>
-            <h3>辅助色：承担次级结构</h3>
-            <p>深炭灰或低饱和色块，用于分区、次级面板与结构支撑，不抢主色强调位。</p>
-          </div>
-          <div class="swatches">
-            <span class="sw" style="background:#2A2A2A"></span>
-            <span class="sw" style="background:#555555"></span>
-          </div>
-        </div>
-        <div class="cr-card">
-          <div>
-            <h3>主色：只做视觉锚点</h3>
-            <p>高饱和品牌红仅用于核心数字、关键词与定位点，控制在小面积，避免满屏刺激。</p>
-          </div>
-          <div class="swatches">
-            <span class="sw" style="background:#E30613"></span>
-          </div>
-        </div>
+      <div class="bar-row">
+        <span class="bar-label">暖橙</span>
+        <div class="bar-track"><div class="bar-fill" style="width:20%; background:#D08A4E;"></div></div>
+        <span class="bar-val">20%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">白/灰</span>
+        <div class="bar-track"><div class="bar-fill" style="width:10%; background:#9FB8BA;"></div></div>
+        <span class="bar-val">10%</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">互补关系</div>
+      <div style="display:flex; gap:14px; align-items:center; margin-top:8px;">
+        <div style="flex:1; height:80px; background:#2E6E76; border-radius:3px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px;">湖青蓝</div>
+        <span class="arrow" style="font-size:24px;">⇄</span>
+        <div style="flex:1; height:80px; background:#D08A4E; border-radius:3px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px;">暖陶橙</div>
+      </div>
+      <div class="quote" style="margin-top:auto;">主色沉稳，点缀色提气<br>撞色比例控制在 8:2 以内</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">应用点位</div>
+      <div class="list-item"><span class="dot"></span><span>CTA 按钮用暖橙</span></div>
+      <div class="list-item"><span class="dot"></span><span>标题高亮用暖橙</span></div>
+      <div class="list-item"><span class="dot"></span><span>图表主色用湖青蓝</span></div>
+      <div class="tag-row" style="margin-top:auto;">
+        <span class="tag-chip">品牌活力</span>
+        <span class="tag-chip">年轻化</span>
+        <span class="tag-chip">互补撞色</span>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 07 色彩体系：色相 vs 明度对比 -->
-<section>
-  <div class="page">
-    <div class="meta"><span class="n">02</span><span class="bar"></span><span class="t">色彩体系 · 色相对比与明度对比</span></div>
-    <div class="val-hue">
-      <div class="vh-col">
-        <div>
-          <h3>色相对比 / HUE CONTRAST</h3>
-          <div class="vh-desc">利用不同色相区分类别与重点。适合图表分类与强调，但大面积使用容易产生视觉疲劳。</div>
-          <div class="swatch-row">
-            <div class="sw-box" style="background:#E30613;color:#fff;">主色 RED</div>
-            <div class="sw-box" style="background:#0057B8;color:#fff;">辅色 BLUE</div>
-            <div class="sw-box" style="background:#F2B705;color:#111;">点缀 YELLOW</div>
-          </div>
+<!-- 06 黑 + 金 / 古铜 -->
+<section class="slide"
+  style="--bg:#141414;--fg:#F0EAE0;--muted:#8E8A83;--line:#2E2C29;--accent:#B08D57;">
+  <div class="s-head">
+    <span class="s-idx">06</span>
+    <span class="s-tag">杂志风</span>
+    <span class="s-formula">黑 + 金 / 古铜 · 高端典藏</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">少，所以<em>贵</em></h1>
+    <div class="s-sub">哑光黑打底，古铜金只做少量装饰</div>
+  </div>
+  <div class="content-area">
+    <div class="panel">
+      <div class="panel-label">典藏版示意</div>
+      <div style="flex:1; display:flex; gap:0; align-items:stretch; margin-top:6px;">
+        <div style="width:26px; background:#0A0A0A; border:1px solid #2E2C29; border-radius:2px 0 0 2px;"></div>
+        <div style="flex:1; background:#1E1E1E; border:1px solid #2E2C29; border-left:none; border-radius:0 2px 2px 0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;">
+          <div style="width:60%; height:1px; background:#B08D57;"></div>
+          <div style="font-size:13px; letter-spacing:.3em; color:#B08D57;">典藏版</div>
+          <div style="width:30%; height:1px; background:#B08D57;"></div>
+          <div style="font-size:10px; color:#8E8A83; letter-spacing:.15em;">No. 001 — 999</div>
         </div>
-        <div class="vh-note">注意：色相对比不能单独承担“重要 / 不重要”，必须叠加明度或文字符号。</div>
       </div>
-      <div class="vh-col">
-        <div>
-          <h3>明度对比 / VALUE CONTRAST</h3>
-          <div class="vh-desc">黑白灰的深浅差异，决定第一层级与阅读可读性。去色后依然清晰的版式，才是稳定层级。</div>
-          <div class="gray-strip">
-            <div style="background:#111;color:#fff;">#111</div>
-            <div style="background:#333;color:#fff;">#333</div>
-            <div style="background:#666;color:#fff;">#666</div>
-            <div style="background:#999;color:#fff;">#999</div>
-            <div style="background:#CCC;color:#111;">#CCC</div>
-            <div style="background:#F4F4F4;color:#111;">#F4</div>
-          </div>
-        </div>
-        <div class="vh-note">原则：正文与背景对比度 ≥ 4.5:1；主信息与辅助信息至少拉开两级明度差。</div>
+      <div class="stat-label" style="margin-top:8px;">哑光黑 · 古铜烫金 · 限量编号</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">贵气来源</div>
+      <div class="list-item"><span class="dot"></span><span>黑色占据绝对面积</span></div>
+      <div class="list-item"><span class="dot"></span><span>金色只出现在边缘与编号</span></div>
+      <div class="list-item"><span class="dot"></span><span>米白内页平衡冷硬感</span></div>
+      <div class="quote" style="margin-top:auto;">金属色不是主角<br>它是黑色之上的一点光</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">工艺关键词</div>
+      <div class="tag-row">
+        <span class="tag-chip">烫金</span>
+        <span class="tag-chip">压纹</span>
+        <span class="tag-chip">古铜箔</span>
+        <span class="tag-chip">米白内页</span>
+      </div>
+      <div class="bar-row" style="margin-top:auto;">
+        <span class="bar-label">黑</span>
+        <div class="bar-track"><div class="bar-fill" style="width:70%; background:#141414;"></div></div>
+        <span class="bar-val">70%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">金</span>
+        <div class="bar-track"><div class="bar-fill" style="width:8%; background:#B08D57;"></div></div>
+        <span class="bar-val">8%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">米白</span>
+        <div class="bar-track"><div class="bar-fill" style="width:22%; background:#F0EAE0;"></div></div>
+        <span class="bar-val">22%</span>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 08 色彩体系：面积与阅读干扰 -->
-<section>
-  <div class="page">
-    <div class="meta"><span class="n">02</span><span class="bar"></span><span class="t">色彩体系 · 面积与阅读干扰</span></div>
-    <div class="interf">
-      <div class="if-box bad">
-        <div>
-          <div class="if-head">BAD / 高饱和满屏 + 色彩打架</div>
-          <div class="if-stage noisy">
-            <p><b>大面积高饱和红蓝撞色：</b>正文背景被色彩抢占，阅读产生明显疲劳与眩光。</p>
-            <p><b>强调色到处都是：</b>所有信息都在喊叫，结果等于没有重点。</p>
-          </div>
-        </div>
-        <div class="if-foot">问题：色块面积过大、饱和度过高、缺少中性缓冲，导致阅读干扰严重。</div>
+<!-- 07 瑞士国际主义 -->
+<section class="slide"
+  style="--bg:#FFFFFF;--fg:#000000;--muted:#808080;--line:#D8D8D8;--accent:#B7472A;">
+  <div class="s-head">
+    <span class="s-idx">07</span>
+    <span class="s-tag">瑞士国际主义</span>
+    <span class="s-formula">黑白灰 + 单一点缀 · 秩序客观</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">让信息，各归其<em>位</em></h1>
+    <div class="s-sub">网格、对齐、留白，构成可预测的阅读秩序</div>
+  </div>
+  <div class="content-area">
+    <div class="panel">
+      <div class="panel-label">网格系统</div>
+      <div style="flex:1; display:grid; grid-template-columns:repeat(12,1fr); gap:3px; margin-top:6px;">
+        <div style="grid-column:span 12; height:12px; background:#000;"></div>
+        <div style="grid-column:span 3; height:28px; background:#D8D8D8;"></div>
+        <div style="grid-column:span 6; height:28px; background:#B7472A;"></div>
+        <div style="grid-column:span 3; height:28px; background:#D8D8D8;"></div>
+        <div style="grid-column:span 4; height:28px; background:#D8D8D8;"></div>
+        <div style="grid-column:span 8; height:28px; background:#000;"></div>
+        <div style="grid-column:span 12; height:1px; background:#000; margin:4px 0;"></div>
+        <div style="grid-column:span 6; height:52px; background:#F0F0F0;"></div>
+        <div style="grid-column:span 6; height:52px; background:#F0F0F0;"></div>
       </div>
-      <div class="if-box good">
-        <div>
-          <div class="if-head">GOOD / 中性底 + 克制主色锚点</div>
-          <div class="if-stage calm">
-            <div class="lead">阅读区保持<em>安静</em>的中性底</div>
-            <div class="body">大面积使用白/浅灰承载正文，高饱和主色只出现在关键词、短线和单一行动点，视线自然聚焦。</div>
-            <span class="mini">主色面积 ≤ 15%</span>
-          </div>
-        </div>
-        <div class="if-foot">原则：高饱和色只做“点与线”，不做正文大面积底色；同一页面强调色出现不超过 3–4 处。</div>
+      <div class="stat-label" style="margin-top:8px;">12 列网格 · 8pt 基线 · 左对齐</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">信息流</div>
+      <div class="flow-row">
+        <span class="flow-step">问题</span><span class="arrow">→</span>
+        <span class="flow-step">数据</span><span class="arrow">→</span>
+        <span class="flow-step">结构</span><span class="arrow">→</span>
+        <span class="flow-step">呈现</span>
+      </div>
+      <div class="quote" style="margin-top:auto;">形式追随功能<br>装饰让位于可读性</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">秩序指标</div>
+      <div class="big-stat">0</div>
+      <div class="stat-label">渐变数量<br>无繁杂修饰</div>
+      <div class="bar-row" style="margin-top:auto;">
+        <span class="bar-label">黑白灰</span>
+        <div class="bar-track"><div class="bar-fill" style="width:90%; background:#000;"></div></div>
+        <span class="bar-val">90%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">点缀色</span>
+        <div class="bar-track"><div class="bar-fill" style="width:10%; background:#B7472A;"></div></div>
+        <span class="bar-val">10%</span>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 09 色彩体系：色弱友好 -->
-<section>
-  <div class="page">
-    <div class="meta"><span class="n">02</span><span class="bar"></span><span class="t">色彩体系 · 色弱识别友好</span></div>
-    <div class="cb-wrap">
-      <div class="cb-demo">
-        <h3>不单靠色相：明度差 + 符号 + 文字冗余编码</h3>
-        <div class="cb-pair">
-          <div class="cb-mock">
-            <div class="m-title">BAD / 仅靠红绿区分</div>
-            <div class="bad-lights">
-              <span class="light-red">状态 A</span>
-              <span class="light-green">状态 B</span>
-            </div>
-            <p style="font-size:12px;color:#777;margin-top:10px;line-height:1.6;">红绿色弱人群难以区分同明度红绿块，且缺少符号与文字说明。</p>
-          </div>
-          <div class="cb-mock">
-            <div class="m-title">GOOD / 明度差 + 冗余符号</div>
-            <div class="good-states">
-              <div class="st-row st-up"><span>↑ 状态 A · 增长</span><span class="sym">▲</span></div>
-              <div class="st-row st-down"><span>↓ 状态 B · 回落</span><span class="sym">▽</span></div>
-            </div>
-            <div class="gray-test">
-              <div>去色模拟（明度依然可分辨）：</div>
-              <div class="filtered">
-                <span style="background:#111;color:#fff;">↑ 增长</span>
-                <span style="background:#F4F4F4;color:#111;">↓ 回落</span>
-              </div>
-            </div>
-          </div>
-        </div>
+<!-- 08 日式留白极简 -->
+<section class="slide"
+  style="--bg:#F5F1E8;--fg:#3A3A38;--muted:#8C8A83;--line:#E0DCD1;--accent:#7D8B6A;">
+  <div class="s-head">
+    <span class="s-idx">08</span>
+    <span class="s-tag">日式极简</span>
+    <span class="s-formula">和纸米白 · 炭灰 · 苔绿 · 留白</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">留白，是<em>呼吸</em></h1>
+    <div class="s-sub">和纸米白与低饱和苔绿，安静空灵</div>
+  </div>
+  <div class="content-area">
+    <div class="panel" style="flex:0.9;">
+      <div class="panel-label">间</div>
+      <div style="flex:1; display:flex; align-items:center; justify-content:center;">
+        <div style="width:120px; height:120px; border:1px solid var(--line); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:28px; color:var(--accent); letter-spacing:.2em;">間</div>
       </div>
-      <div class="cb-rules">
-        <div class="rule-card red">
-          <b>1. 避免红绿唯一编码</b>
-          <p>红/绿不能只靠色相区分，必须叠加明度深浅、图标、实虚线与文字标签。</p>
+      <div class="stat-label" style="text-align:center;">留白不是空，是让内容呼吸</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">留白比例</div>
+      <div class="big-stat">60%</div>
+      <div class="stat-label">页面留白面积示意<br>降低信息压迫感</div>
+      <div class="bar-row" style="margin-top:auto;">
+        <span class="bar-label">留白</span>
+        <div class="bar-track"><div class="bar-fill" style="width:60%; background:#E0DCD1;"></div></div>
+        <span class="bar-val">60%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">内容</span>
+        <div class="bar-track"><div class="bar-fill" style="width:35%; background:#3A3A38;"></div></div>
+        <span class="bar-val">35%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">苔绿</span>
+        <div class="bar-track"><div class="bar-fill" style="width:5%; background:#7D8B6A;"></div></div>
+        <span class="bar-val">5%</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">留白三则</div>
+      <div class="list-item"><span class="dot"></span><span>少一分拥挤</span></div>
+      <div class="list-item"><span class="dot"></span><span>多一分安静</span></div>
+      <div class="list-item"><span class="dot"></span><span>留白即内容</span></div>
+      <div class="quote" style="margin-top:auto;">空，是为了让重要的东西被看见</div>
+    </div>
+  </div>
+</section>
+
+<!-- 09 古典书籍排版 -->
+<section class="slide"
+  style="--bg:#F4EFE4;--fg:#1F1F1D;--muted:#8B8378;--line:#DFD7C7;--accent:#5A4633;">
+  <div class="s-head">
+    <span class="s-idx">09</span>
+    <span class="s-tag">古典书籍</span>
+    <span class="s-formula">米白纸张 · 墨黑 · 柔和深棕</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">为长文，留出<em>沉静</em></h1>
+    <div class="s-sub">米白纸张与墨黑深棕，优先保障阅读</div>
+  </div>
+  <div class="content-area">
+    <div class="panel" style="flex:1.2;">
+      <div class="panel-label">正文示意</div>
+      <div style="font-size:12.5px; line-height:2; color:var(--fg); letter-spacing:.03em;">
+        纸墨之间，阅读是一种缓慢的进入<br>
+        低反差底色减少屏幕刺激<br>
+        深棕与墨黑承担信息层级<br>
+        页边留白让视线有停靠之处
+      </div>
+      <div class="stat-label" style="margin-top:auto;">1.8 倍行距 · 低反差底色 · 页边留白</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">阅读留存</div>
+      <div class="big-stat">+28%</div>
+      <div class="stat-label">沉静排版下的<br>长文阅读留存示意</div>
+      <div class="bar-row" style="margin-top:auto;">
+        <span class="bar-label">易读性</span>
+        <div class="bar-track"><div class="bar-fill" style="width:88%; background:#5A4633;"></div></div>
+        <span class="bar-val">88%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">沉静感</span>
+        <div class="bar-track"><div class="bar-fill" style="width:92%; background:#8B8378;"></div></div>
+        <span class="bar-val">92%</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">排版要素</div>
+      <div class="list-item"><span class="dot"></span><span>宋体 / 衬线字体</span></div>
+      <div class="list-item"><span class="dot"></span><span>1.8 倍行距</span></div>
+      <div class="list-item"><span class="dot"></span><span>低反差底色</span></div>
+      <div class="list-item"><span class="dot"></span><span>宽页边距</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 北欧极简 -->
+<section class="slide"
+  style="--bg:#FAF7F2;--fg:#3C3A36;--muted:#9A968D;--line:#E7E1D6;--accent:#A9B5A3;">
+  <div class="s-head">
+    <span class="s-idx">10</span>
+    <span class="s-tag">北欧极简</span>
+    <span class="s-formula">奶白 · 燕麦 · 浅陶土 · 灰绿 · 浅灰</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">暖一点，更<em>治愈</em></h1>
+    <div class="s-sub">少用纯黑，用奶白燕麦与灰绿营造温暖</div>
+  </div>
+  <div class="content-area">
+    <div class="panel">
+      <div class="panel-label">温暖感评分</div>
+      <div class="big-stat">9.2</div>
+      <div class="stat-label">暖调浅色组合的<br>舒适度评分示意 / 10</div>
+      <div class="swatch-line" style="margin-top:auto;">
+        <span style="background:#FAF7F2;"></span>
+        <span style="background:#E3D9C6;"></span>
+        <span style="background:#D8B4A0;"></span>
+        <span style="background:#A9B5A3;"></span>
+        <span style="background:#D5D5D2;"></span>
+      </div>
+      <div class="stat-label" style="margin-top:6px;">奶白 · 燕麦 · 浅陶土 · 灰绿 · 浅灰</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">色彩配比</div>
+      <div class="bar-row">
+        <span class="bar-label">奶白</span>
+        <div class="bar-track"><div class="bar-fill" style="width:40%; background:#FAF7F2;"></div></div>
+        <span class="bar-val">40%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">燕麦</span>
+        <div class="bar-track"><div class="bar-fill" style="width:25%; background:#E3D9C6;"></div></div>
+        <span class="bar-val">25%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">浅陶土</span>
+        <div class="bar-track"><div class="bar-fill" style="width:15%; background:#D8B4A0;"></div></div>
+        <span class="bar-val">15%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">灰绿</span>
+        <div class="bar-track"><div class="bar-fill" style="width:12%; background:#A9B5A3;"></div></div>
+        <span class="bar-val">12%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">浅灰</span>
+        <div class="bar-track"><div class="bar-fill" style="width:8%; background:#D5D5D2;"></div></div>
+        <span class="bar-val">8%</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">应用场景</div>
+      <div class="list-item"><span class="dot"></span><span>家居品牌视觉</span></div>
+      <div class="list-item"><span class="dot"></span><span>生活方式内容</span></div>
+      <div class="list-item"><span class="dot"></span><span>治愈系插画配文</span></div>
+      <div class="quote" style="margin-top:auto;">温暖，不靠高饱和<br>靠明度与材质的柔和关系</div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 Art Deco -->
+<section class="slide"
+  style="--bg:#101010;--fg:#EFE7D8;--muted:#8F8878;--line:#2C2A26;--accent:#C9A227;">
+  <div class="s-head">
+    <span class="s-idx">11</span>
+    <span class="s-tag">Art Deco</span>
+    <span class="s-formula">哑光黑 · 米白 · 金 · 墨绿 · 深酒红</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">对称，是一种<em>仪式</em></h1>
+    <div class="s-sub">几何线条与金属色，构建华丽秩序</div>
+  </div>
+  <div class="content-area">
+    <div class="panel">
+      <div class="panel-label">几何语言</div>
+      <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;">
+        <div style="width:0; height:0; border-left:36px solid transparent; border-right:36px solid transparent; border-bottom:48px solid #C9A227;"></div>
+        <div style="display:flex; gap:6px;">
+          <div style="width:22px; height:22px; background:#1F4034; transform:rotate(45deg);"></div>
+          <div style="width:22px; height:22px; background:#5C1A2B; transform:rotate(45deg);"></div>
+          <div style="width:22px; height:22px; background:#C9A227; transform:rotate(45deg);"></div>
         </div>
-        <div class="rule-card">
-          <b>2. 关键状态强制冗余编码</b>
-          <p>上涨/下跌、正常/异常同时使用颜色、符号（↑↓▲▼）与文字，保证去色后仍可识别。</p>
-        </div>
-        <div class="rule-card">
-          <b>3. 正文对比度达标</b>
-          <p>色弱对明度更敏感，文字与底色保持 ≥ 4.5:1 对比度，避免浅灰字压浅色块。</p>
-        </div>
+        <div style="width:120px; height:1px; background:#C9A227; margin-top:6px;"></div>
+      </div>
+      <div class="stat-label" style="text-align:center;">三角 · 菱形 · 阶梯 · 放射</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">对称结构</div>
+      <div class="flow-row" style="justify-content:center;">
+        <span class="flow-step">中轴</span>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <div style="flex:1; border:1px solid var(--line); padding:12px; text-align:center; font-size:12px;">左翼</div>
+        <div style="width:2px; background:var(--accent);"></div>
+        <div style="flex:1; border:1px solid var(--line); padding:12px; text-align:center; font-size:12px;">右翼</div>
+      </div>
+      <div class="quote" style="margin-top:auto;">对称带来仪式感<br>金属色只做线条与点缀</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">关键词</div>
+      <div class="tag-row">
+        <span class="tag-chip">对称</span>
+        <span class="tag-chip">放射</span>
+        <span class="tag-chip">阶梯</span>
+        <span class="tag-chip">金属</span>
+      </div>
+      <div class="bar-row" style="margin-top:auto;">
+        <span class="bar-label">黑</span>
+        <div class="bar-track"><div class="bar-fill" style="width:60%; background:#101010;"></div></div>
+        <span class="bar-val">60%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">金</span>
+        <div class="bar-track"><div class="bar-fill" style="width:10%; background:#C9A227;"></div></div>
+        <span class="bar-val">10%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">墨绿/酒红</span>
+        <div class="bar-track"><div class="bar-fill" style="width:30%; background:#1F4034;"></div></div>
+        <span class="bar-val">30%</span>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 10 综合规范与自查 -->
-<section>
-  <div class="page">
-    <div class="meta"><span class="n">03</span><span class="bar"></span><span class="t">综合落地 · 自查清单</span></div>
-    <div class="final-grid">
-      <div class="final-card">
-        <div>
-          <h3 style="font-size:26px;margin-bottom:12px;">单页层级与配色合体示例</h3>
-          <div style="border-top:4px solid #E30613;padding-top:18px;">
-            <div style="font-size:12px;letter-spacing:.22em;color:#888;font-weight:700;">KEY INSIGHT / 主信息</div>
-            <div style="font-size:46px;font-weight:700;line-height:1.2;margin-top:8px;">先定层级<br>再谈配色</div>
-            <div style="font-size:16px;color:#555;line-height:1.75;margin-top:14px;">中性色占 60% 以上保证阅读安静，主色只给唯一结论，辅助色负责结构分区。</div>
-          </div>
-        </div>
-        <div style="display:flex;gap:12px;margin-top:18px;">
-          <span style="background:#111;color:#fff;padding:6px 12px;font-size:12px;font-weight:700;">主信息 60%</span>
-          <span style="background:#F4F4F4;color:#111;padding:6px 12px;font-size:12px;font-weight:700;border:1px solid #E3E3E3;">辅助信息 30%</span>
-          <span style="background:#fff;color:#888;padding:6px 12px;font-size:12px;font-weight:700;border:1px solid #E3E3E3;">装饰 10%</span>
-        </div>
+<!-- 12 模块化 Bento 卡片 -->
+<section class="slide"
+  style="--bg:#F4F4F5;--fg:#1C1C1E;--muted:#8A8A8E;--line:#DEDEE1;--accent:#7E9BB0;">
+  <div class="s-head">
+    <span class="s-idx">12</span>
+    <span class="s-tag">模块化</span>
+    <span class="s-formula">黑白灰打底 + 1–2 个低饱和主色</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">Bento，让模块<em>有序</em></h1>
+    <div class="s-sub">统一打底，用低饱和主色区分信息模块</div>
+  </div>
+  <div class="content-area">
+    <div class="panel" style="flex:1.3;">
+      <div class="panel-label">Bento 布局示意</div>
+      <div class="grid-demo" style="grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(2,1fr);">
+        <div class="bento-item" style="background:#7E9BB0; color:#fff; grid-row:span 2;">数据总览<br><span style="font-size:22px; font-weight:700;">86%</span></div>
+        <div class="bento-item" style="background:#FFFFFF;">图表<br><span style="font-size:18px; color:#7E9BB0;">↑ 24%</span></div>
+        <div class="bento-item" style="background:#D9A77C; color:#fff;">待办<br><span style="font-size:18px;">12 项</span></div>
+        <div class="bento-item" style="background:#FFFFFF;">笔记<br><span style="font-size:12px; color:#8A8A8E;">3 条更新</span></div>
+        <div class="bento-item" style="background:#F2F2F3;">快捷入口<br><span style="font-size:12px; color:#8A8A8E;">4 个</span></div>
       </div>
-      <div class="final-card">
-        <h3 style="font-size:22px;margin-bottom:14px;">上线前快速自查</h3>
-        <ul class="check-list">
-          <li><b>01</b> 眯眼/缩小看：能否 3 秒内找到唯一主信息？</li>
-          <li><b>02</b> 去色测试：黑白灰状态下层级是否依然成立？</li>
-          <li><b>03</b> 面积检查：主色是否 ≤ 15%，中性色是否占主导？</li>
-          <li><b>04</b> 阅读检查：正文底是否安静，无高饱和色块干扰？</li>
-          <li><b>05</b> 色弱检查：关键状态是否同时具备明度差+符号/文字？</li>
-        </ul>
+    </div>
+    <div class="panel">
+      <div class="panel-label">统一规则</div>
+      <div class="list-item"><span class="dot"></span><span>统一圆角 4px</span></div>
+      <div class="list-item"><span class="dot"></span><span>统一间距 12px</span></div>
+      <div class="list-item"><span class="dot"></span><span>主色不超过 2 个</span></div>
+      <div class="quote" style="margin-top:auto;">模块靠位置与主色区分<br>不靠花哨装饰</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">色彩配比</div>
+      <div class="bar-row">
+        <span class="bar-label">黑白灰</span>
+        <div class="bar-track"><div class="bar-fill" style="width:70%; background:#1C1C1E;"></div></div>
+        <span class="bar-val">70%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">雾蓝</span>
+        <div class="bar-track"><div class="bar-fill" style="width:18%; background:#7E9BB0;"></div></div>
+        <span class="bar-val">18%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">浅橙</span>
+        <div class="bar-track"><div class="bar-fill" style="width:12%; background:#D9A77C;"></div></div>
+        <span class="bar-val">12%</span>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 11 结尾 -->
-<section>
-  <div class="page">
-    <div class="meta"><span class="n">END</span><span class="bar"></span><span class="t">核心原则</span></div>
-    <div class="quote-end">
-      <div class="q-mark">“</div>
-      <div class="q-text">层级决定<em>看什么</em><br>色彩决定<em>怎么读</em></div>
-      <div class="q-rule"></div>
-      <div class="q-by">有差异才成系统 · 可识别才叫规范</div>
+<!-- 13 粗野主义 -->
+<section class="slide brut"
+  style="--bg:#FFFFFF;--fg:#000000;--muted:#555555;--line:#000000;--accent:#FF2D00;--radius:0px;">
+  <div class="s-head">
+    <span class="s-idx">13</span>
+    <span class="s-tag">粗野主义</span>
+    <span class="s-formula">黑白 + 原生纯色 · 直给力量</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">NO <em>FILTER</em></h1>
+    <div class="s-sub">原生色、粗边框、大字号，拒绝修饰</div>
+  </div>
+  <div class="content-area">
+    <div class="panel" style="flex:1.2; border-width:3px;">
+      <div class="panel-label" style="font-size:12px;">POSTER / 01</div>
+      <div style="font-size:54px; font-weight:900; line-height:1; color:#000; letter-spacing:-.02em;">RAW<br>POWER</div>
+      <div style="height:8px; background:#FF2D00; margin:12px 0;"></div>
+      <div style="font-size:14px; font-weight:700; letter-spacing:.2em;">原生直白 · 粗粝有力</div>
+      <div class="stat-label" style="margin-top:auto; font-weight:700; color:#000;">NO GRADIENTS · NO SHADOWS · NO MERCY</div>
+    </div>
+    <div class="panel" style="border-width:3px;">
+      <div class="panel-label">冲击力</div>
+      <div class="big-stat" style="color:#FF2D00;">+47%</div>
+      <div class="stat-label">粗野排版的<br>视觉冲击力提升示意</div>
+      <div class="bar-row" style="margin-top:auto;">
+        <span class="bar-label">黑</span>
+        <div class="bar-track"><div class="bar-fill" style="width:50%; background:#000;"></div></div>
+        <span class="bar-val">50%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">白</span>
+        <div class="bar-track"><div class="bar-fill" style="width:35%; background:#FFF; border:1px solid #000;"></div></div>
+        <span class="bar-val">35%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">原生红</span>
+        <div class="bar-track"><div class="bar-fill" style="width:15%; background:#FF2D00;"></div></div>
+        <span class="bar-val">15%</span>
+      </div>
+    </div>
+    <div class="panel" style="border-width:3px;">
+      <div class="panel-label">特征</div>
+      <div class="list-item"><span class="dot" style="background:#000;"></span><span>无圆角</span></div>
+      <div class="list-item"><span class="dot" style="background:#000;"></span><span>粗边框</span></div>
+      <div class="list-item"><span class="dot" style="background:#000;"></span><span>原生纯色</span></div>
+      <div class="list-item"><span class="dot" style="background:#000;"></span><span>超大字号</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 新中式宋式 -->
+<section class="slide"
+  style="--bg:#F2EADB;--fg:#22201D;--muted:#8A8378;--line:#DFD5C2;--accent:#9C5B3C;">
+  <div class="s-head">
+    <span class="s-idx">14</span>
+    <span class="s-tag">新中式</span>
+    <span class="s-formula">米绢 · 墨黑 · 赭石 · 花青 · 石绿</span>
+  </div>
+  <div class="s-titlewrap">
+    <h1 class="s-title">宋式<em>雅韵</em>，素淡东方</h1>
+    <div class="s-sub">米绢底色配墨黑赭石，留白处见气韵</div>
+  </div>
+  <div class="content-area">
+    <div class="panel" style="flex:0.9;">
+      <div class="panel-label">意境</div>
+      <div style="flex:1; display:flex; align-items:center; justify-content:center;">
+        <div style="writing-mode:vertical-rl; font-size:22px; letter-spacing:.2em; color:var(--fg); line-height:1.8; border-right:1px solid var(--line); padding-right:18px;">
+          山静似太古<br>日长如小年
+        </div>
+      </div>
+      <div class="stat-label" style="text-align:center;">竖排 · 留白 · 气韵</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">国画色</div>
+      <div class="swatch-line" style="margin-top:0;">
+        <span style="background:#F2EADB;"></span>
+        <span style="background:#22201D;"></span>
+        <span style="background:#9C5B3C;"></span>
+        <span style="background:#4A6B7C;"></span>
+        <span style="background:#7E8F73;"></span>
+      </div>
+      <div class="stat-label" style="margin-top:6px;">米绢 · 墨黑 · 赭石 · 花青 · 石绿</div>
+      <div class="quote" style="margin-top:auto;">色不艳，而意远<br>低饱和国画色，克制而有余韵</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">美学关键词</div>
+      <div class="list-item"><span class="dot"></span><span>留白</span></div>
+      <div class="list-item"><span class="dot"></span><span>克制</span></div>
+      <div class="list-item"><span class="dot"></span><span>气韵</span></div>
+      <div class="tag-row" style="margin-top:auto;">
+        <span class="tag-chip">东方古韵</span>
+        <span class="tag-chip">宋式</span>
+        <span class="tag-chip">素雅</span>
+      </div>
     </div>
   </div>
 </section>
@@ -653,22 +948,21 @@ body{background:#1a1a1a;}
 </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.1/dist/reveal.js"></script>
 <script>
-Reveal.initialize({
-  width: 1280,
-  height: 720,
-  margin: 0,
-  minScale: 0.2,
-  maxScale: 2,
-  center: false,
-  controls: true,
-  progress: true,
-  hash: true,
-  transition: 'none',
-  transitionSpeed: 'fast',
-  slideNumber: false
-});
+  Reveal.initialize({
+    hash: true,
+    controls: false,
+    progress: false,
+    transition: 'none',
+    backgroundTransition: 'none',
+    width: 1280,
+    height: 720,
+    margin: 0,
+    center: false,
+    minScale: 0.2,
+    maxScale: 2.0
+  });
 </script>
 </body>
 </html>

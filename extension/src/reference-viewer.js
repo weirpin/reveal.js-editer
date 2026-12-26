@@ -1,9 +1,17 @@
-/* 只读参考查看页：读取内置 reveal.js 单文件演示，用本地 reveal.js 离线渲染
-   仅允许查看内置参考文件，不提供编辑与保存入口 */
+/* 只读参考查看页：读取扩展目录 reference/ 下的 reveal.js 单文件演示，用本地 reveal.js 离线渲染
+   不提供编辑与保存入口 */
 
-const REF_FILES = new Set(['reveal版式.html', 'reveal风格.html', 'reveal视觉层次与色调.html']);
 const REF_DIR = 'reference/';
 const SKIP = Symbol('skip');
+
+/* 仅允许 reference/ 顶层的 .html 文件名，禁止路径分隔符与隐藏文件 */
+function isValidRefName(name) {
+  const n = String(name || '');
+  if (!n || n !== n.trim()) return false;
+  if (/[\\/]/.test(n)) return false;
+  if (n.startsWith('.')) return false;
+  return /\.html$/i.test(n);
+}
 
 function showMessage(tag, title, lines) {
   document.title = `只读参考 · ${title}`;
@@ -371,9 +379,9 @@ function mountReference(html, fileName) {
 async function boot() {
   const params = new URLSearchParams(location.search);
   const fileName = params.get('file') || '';
-  if (!REF_FILES.has(fileName)) {
+  if (!isValidRefName(fileName)) {
     showMessage('只读参考', '无效的参考文件', [
-      { text: '仅支持查看内置的 reveal版式.html、reveal风格.html 与 reveal视觉层次与色调.html' },
+      { text: '仅支持查看 extension/reference/ 目录下的 .html 参考文件' },
     ]);
     return;
   }
